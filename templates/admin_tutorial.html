@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Kelola Tutorial{% endblock %}
+{% block isi %}
+<div class="admin">
+  <div class="admin-kepala">
+    <div><h1>Kelola Tutorial</h1></div>
+    <div class="aksi">
+      <a href="{{ url_for('admin_tutorial_tambah') }}" class="tombol">+ Tambah Tutorial</a>
+      <a href="{{ url_for('tutorial') }}" class="tombol tombol-garis">Lihat Publik</a>
+      {% include "_tombol_keluar.html" %}
+    </div>
+  </div>
+  <div class="kotak-form" style="max-width: 100%; margin-top: 24px;">
+    {% for t in daftar_tutorial %}
+    <div style="display: flex; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--line);">
+      <div><strong>{{ t.judul }}</strong><br><small class="meta">{{ t.tanggal.strftime('%d %b %Y') }}</small></div>
+      <form method="post" action="{{ url_for('admin_tutorial_hapus', id=t.id) }}" onsubmit="return confirm('Hapus?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="tombol tombol-garis tombol-bahaya" style="padding: 6px 12px; font-size: 0.75rem;">Hapus</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

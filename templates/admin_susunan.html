@@ -1,0 +1,134 @@
+﻿{% extends "base.html" %}
+{% block title %}Kelola Susunan & Proker{% endblock %}
+
+{% block isi %}
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    Kelola Pengurus &amp; Proker
+                </h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    Manajemen data struktur kepengurusan dan program kerja organisasi.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <a href="{{ url_for('susunan') }}" target="_blank"
+                   class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-ipnu-bright bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-lg transition-colors">
+                    <i data-lucide="external-link" class="w-4 h-4"></i> Lihat Halaman Publik
+                </a>
+                <form method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Grid 2 Kolom -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
+
+            <!-- KOLOM KIRI: DATA PENGURUS -->
+            <div class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border shadow-xs overflow-hidden">
+                <div class="flex items-center justify-between p-5 border-b border-slate-200 dark:border-ipnu-border bg-slate-50 dark:bg-ipnu-input/50">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-ipnu-bright"></i> Data Pengurus
+                    </h2>
+                    <a href="{{ url_for('admin_pengurus_tambah') }}"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+                    </a>
+                </div>
+
+                <div class="p-4 space-y-3 max-h-[600px] overflow-y-auto">
+                    {% for p in pengurus %}
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 dark:border-ipnu-border bg-slate-50 dark:bg-ipnu-input hover:border-emerald-500/50 transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            {% if p.foto %}
+                            <img src="{{ foto_url(p.foto) }}"
+                                 class="w-10 h-10 rounded-full object-cover border border-slate-300 dark:border-slate-600 shrink-0">
+                            {% else %}
+                            <div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold shrink-0">
+                                {{ p.nama[0] | upper }}
+                            </div>
+                            {% endif %}
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ p.nama }}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ p.jabatan }} ({{ p.tipe }})</p>
+                            </div>
+                        </div>
+
+                        <form method="post" action="{{ url_for('admin_pengurus_hapus', id=p.id) }}"
+                              onsubmit="return confirm('Hapus pengurus ini?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors" title="Hapus">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-8">
+                        <i data-lucide="users" class="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3"></i>
+                        <p class="text-sm text-slate-500">Belum ada data pengurus.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: DATA PROKER -->
+            <div class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border shadow-xs overflow-hidden">
+                <div class="flex items-center justify-between p-5 border-b border-slate-200 dark:border-ipnu-border bg-slate-50 dark:bg-ipnu-input/50">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="clipboard-list" class="w-5 h-5 text-ipnu-bright"></i> Data Program Kerja
+                    </h2>
+                    <a href="{{ url_for('admin_proker_tambah') }}"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+                    </a>
+                </div>
+
+                <div class="p-4 space-y-3 max-h-[600px] overflow-y-auto">
+                    {% for pr in proker %}
+                    <div class="flex items-start justify-between gap-3 p-4 rounded-lg border border-slate-200 dark:border-ipnu-border bg-slate-50 dark:bg-ipnu-input hover:border-emerald-500/50 transition-colors">
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-900 dark:text-white">{{ pr.divisi }}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                                {{ pr.isi | replace('\n', ' • ') | truncate(80) }}
+                            </p>
+                        </div>
+
+                        <form method="post" action="{{ url_for('admin_proker_hapus', id=pr.id) }}"
+                              onsubmit="return confirm('Hapus program kerja ini?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors shrink-0" title="Hapus">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-8">
+                        <i data-lucide="clipboard-list" class="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3"></i>
+                        <p class="text-sm text-slate-500">Belum ada data program kerja.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>{{ judul }} | SIPNU</title>
+  <script>
+    (function () { var t = 'dark'; try { var s = localStorage.getItem('tema'); if (s === 'light' || s === 'dark') t = s; } catch (e) {} document.documentElement.dataset.tema = t; })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {# Templat mandiri (tidak memakai base.html) supaya tetap tampil walau database sedang bermasalah #}
+  <main class="halaman-galat" id="isi">
+    <p class="galat-kode" aria-hidden="true">{{ kode }}</p>
+    <h1>{{ judul }}</h1>
+    <p>{{ pesan }}</p>
+    <a class="tombol tombol-aksen" href="{{ url_for('beranda') }}">Kembali ke beranda</a>
+  </main>
+</body>
+</html>

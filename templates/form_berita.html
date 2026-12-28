@@ -1,0 +1,334 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ 'Ubah Berita' if berita else 'Tambah Berita' }}{% endblock %}
+
+{% block isi %}
+<link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+
+<style>
+  @media (min-width: 1024px) {
+    #news-form {
+      display: grid !important;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important;
+      gap: 2rem !important;
+      align-items: start !important;
+    }
+    #news-form > .kolom-kiri-berita {
+      grid-column: 1 / 2 !important;
+    }
+    #news-form > .kolom-kanan-berita {
+      grid-column: 2 / 3 !important;
+      position: sticky;
+      top: 6rem;
+    }
+  }
+
+  /* Tema Quill agar nyaman di dark mode */
+  #quill-wrapper .ql-toolbar.ql-snow {
+    border-color: #1e293b;
+    background: #0f1a2b;
+    border-radius: 8px 8px 0 0;
+  }
+  #quill-wrapper .ql-container.ql-snow {
+    border-color: #1e293b;
+    background: #091220;
+    color: #e2e8f0;
+    border-radius: 0 0 8px 8px;
+    min-height: 300px;
+    font-size: 0.875rem;
+  }
+  #quill-wrapper .ql-editor {
+    min-height: 300px;
+    color: #e2e8f0;
+  }
+  #quill-wrapper .ql-editor.ql-blank::before {
+    color: #64748b;
+    font-style: normal;
+  }
+  #quill-wrapper .ql-snow .ql-stroke {
+    stroke: #cbd5e1;
+  }
+  #quill-wrapper .ql-snow .ql-fill {
+    fill: #cbd5e1;
+  }
+  #quill-wrapper .ql-snow .ql-picker {
+    color: #cbd5e1;
+  }
+</style>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Header & Action Bar -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          {{ 'Ubah Berita' if berita else 'Tambah Berita' }}
+        </h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+          Tulis berita atau artikel kegiatan PR IPNU-IPPNU untuk ditampilkan di halaman publik.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-auto shrink-0">
+        <a href="{{ url_for('artikel') }}"
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Batal
+        </a>
+        <button type="submit" form="news-form"
+                class="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+          <i data-lucide="send" class="w-4 h-4"></i> {{ 'Simpan Perubahan' if berita else 'Terbitkan Berita' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN FORM (hanya SATU tag form) -->
+    <form id="news-form"
+          action="{{ url_for('admin_ubah', id=berita.id) if berita else url_for('admin_tambah') }}"
+          method="POST"
+          enctype="multipart/form-data"
+          class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- LEFT COLUMN -->
+      <div class="kolom-kiri-berita space-y-6">
+
+        <!-- Card 1: Konten Utama -->
+        <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 sm:p-6 space-y-5 shadow-xs">
+          <div class="border-b border-slate-200 dark:border-ipnu-border pb-3.5">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="pen-tool" class="w-4 h-4 text-ipnu-bright"></i> Konten Utama
+            </h2>
+          </div>
+
+          <!-- Judul -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                Judul Berita <span class="text-rose-500">*</span>
+              </label>
+              <span id="title-counter" class="text-xs font-mono text-slate-400">0 / 200</span>
+            </div>
+            <input type="text" id="news-title" name="judul" maxlength="200"
+                   value="{{ data.judul or '' }}" required
+                   placeholder="Contoh: PR IPNU IPPNU Sukses Gelar Gema Takbir"
+                   class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+          </div>
+
+          <!-- Deskripsi / Isi Berita -->
+          <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
+              Deskripsi / Isi Berita <span class="text-rose-500">*</span>
+            </label>
+
+            <!-- Textarea asli: selalu tampil sebagai fallback jika Quill gagal dimuat -->
+            <textarea id="news-desc" name="deskripsi" rows="12" required
+                      placeholder="Tuliskan berita selengkapnya di sini..."
+                      class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright resize-y">{{ data.deskripsi or '' }}</textarea>
+
+            <!-- Quill Editor: awalnya hidden, ditampilkan oleh JS jika Quill berhasil dimuat -->
+            <div id="quill-wrapper" class="hidden">
+              <div id="quill-editor"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Kategori -->
+        <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 sm:p-6 space-y-5 shadow-xs">
+          <div class="border-b border-slate-200 dark:border-ipnu-border pb-3.5">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="tags" class="w-4 h-4 text-ipnu-bright"></i> Kategori Berita
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap gap-4">
+            {% for k in daftar_kategori %}
+            <label class="flex items-center gap-2 cursor-pointer p-3 rounded-lg border border-slate-200 dark:border-ipnu-border bg-slate-50 dark:bg-ipnu-input hover:border-ipnu-bright transition-colors">
+              <input type="checkbox" name="kategori" value="{{ k }}"
+                     {% if k in data.kategori %}checked{% endif %}
+                     class="w-4 h-4 accent-emerald-500 rounded">
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ k }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="kolom-kanan-berita space-y-6">
+
+        <!-- Card 3: Foto & Live Preview -->
+        <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border overflow-hidden shadow-xs">
+          <div class="flex items-center justify-between px-4 pt-3 pb-2 bg-slate-50 dark:bg-ipnu-input/80 border-b border-slate-200 dark:border-ipnu-border">
+            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Kartu Berita (Live)</span>
+            <span class="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-600 dark:text-ipnu-bright">
+              <span class="w-1.5 h-1.5 rounded-full bg-ipnu-bright animate-pulse"></span> LIVE
+            </span>
+          </div>
+
+          <div class="p-4">
+            <div class="bg-white dark:bg-ipnu-card border border-slate-200 dark:border-ipnu-border rounded-xl overflow-hidden shadow-sm">
+              <div class="relative aspect-video bg-slate-100 dark:bg-ipnu-input flex items-center justify-center overflow-hidden">
+                <img id="card-preview-img"
+                     src="{{ foto_url(berita.foto) if berita and berita.foto else '' }}"
+                     class="{% if not (berita and berita.foto) %}hidden{% endif %} w-full h-full object-cover">
+                <div id="card-preview-fallback"
+                     class="{% if berita and berita.foto %}hidden{% endif %} p-4 text-center">
+                  <i data-lucide="image" class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2"></i>
+                  <span class="text-xs text-slate-400">Belum ada foto</span>
+                </div>
+                <span id="card-preview-cat"
+                      class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[10px] font-bold bg-ipnu-bright text-slate-950">
+                  KATEGORI
+                </span>
+              </div>
+
+              <div class="p-4">
+                <p class="text-xs text-slate-500 mb-1">{{ pengguna.nama_lengkap }} • Baru saja</p>
+                <h4 id="card-preview-title" class="text-sm font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                  {{ data.judul if data.judul else 'Judul berita Anda akan tampil di sini' }}
+                </h4>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 4: Upload Foto -->
+        <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 space-y-4 shadow-xs">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="camera" class="w-4 h-4 text-ipnu-bright"></i> Foto Utama Berita
+          </h3>
+
+          <div onclick="document.getElementById('news-image').click()"
+               class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-ipnu-bright bg-slate-50 dark:bg-ipnu-input/60 rounded-xl p-6 text-center cursor-pointer transition-all">
+            <input type="file" id="news-image" name="foto" class="hidden" accept="image/*" onchange="previewImage(event)">
+            <i data-lucide="upload-cloud" class="w-6 h-6 text-slate-400 mx-auto mb-2"></i>
+            <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Klik untuk memilih foto</p>
+            <p class="text-[10px] text-slate-500 mt-1">JPG, PNG, WEBP (Maks 5MB)</p>
+          </div>
+          {% if berita and berita.foto %}
+          <p class="text-[11px] text-emerald-600 dark:text-ipnu-bright text-center">
+            *Biarkan kosong jika tidak ingin mengganti foto lama.
+          </p>
+          {% endif %}
+        </section>
+      </div>
+    </form>
+  </main>
+</div>
+
+<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // 1) Lucide icons
+  if (typeof lucide !== 'undefined') {
+    lucide.createIcons();
+  }
+
+  // 2) Judul: counter + live preview
+  var titleInput = document.getElementById('news-title');
+  var titleCounter = document.getElementById('title-counter');
+  var previewTitle = document.getElementById('card-preview-title');
+
+  function syncTitle() {
+    if (!titleInput) return;
+    var val = titleInput.value || '';
+    if (titleCounter) titleCounter.textContent = val.length + ' / 200';
+    if (previewTitle) previewTitle.textContent = val || 'Judul berita Anda akan tampil di sini';
+  }
+  if (titleInput) {
+    titleInput.addEventListener('input', syncTitle);
+    syncTitle();
+  }
+
+  // 3) Kategori: live preview (sinkron saat awal load & saat centang berubah)
+  var checkboxes = document.querySelectorAll('input[name="kategori"]');
+  var previewCat = document.getElementById('card-preview-cat');
+
+  function syncKategori() {
+    if (!previewCat) return;
+    var checked = Array.from(checkboxes).filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    previewCat.textContent = checked.length > 0 ? checked[0] : 'KATEGORI';
+  }
+  checkboxes.forEach(function (cb) {
+    cb.addEventListener('change', syncKategori);
+  });
+  syncKategori();
+
+  // 4) Quill dengan fallback aman
+  var textarea = document.getElementById('news-desc');
+  var wrapper = document.getElementById('quill-wrapper');
+  var editorEl = document.getElementById('quill-editor');
+
+  if (!textarea || !wrapper || !editorEl) return;
+
+  if (typeof Quill === 'undefined') {
+    console.warn('Quill tidak tersedia — memakai textarea biasa.');
+    return;
+  }
+
+  try {
+    var quill = new Quill('#quill-editor', {
+      theme: 'snow',
+      placeholder: 'Tuliskan berita selengkapnya di sini...',
+      modules: {
+        toolbar: [
+          [{ header: [2, 3, 4, false] }],
+          ['bold', 'italic', 'underline'],
+          [{ list: 'ordered' }, { list: 'bullet' }],
+          ['link', 'blockquote'],
+          ['clean'],
+        ],
+      },
+    });
+
+    // Isi awal dari textarea (baik edit berita maupun saat validasi gagal)
+    if (textarea.value && textarea.value.trim()) {
+      quill.root.innerHTML = textarea.value;
+    }
+
+    // Sembunyikan textarea, tampilkan Quill
+    textarea.classList.add('hidden');
+    textarea.required = false;
+    wrapper.classList.remove('hidden');
+
+    // Sinkronisasi saat submit
+    var form = document.getElementById('news-form') || textarea.closest('form');
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        var plainText = quill.getText().trim();
+        if (!plainText) {
+          e.preventDefault();
+          alert('Deskripsi / isi berita wajib diisi.');
+          quill.focus();
+          return;
+        }
+        textarea.value = quill.root.innerHTML;
+      });
+    }
+  } catch (err) {
+    console.error('Gagal inisialisasi Quill:', err);
+    wrapper.classList.add('hidden');
+    textarea.classList.remove('hidden');
+  }
+});
+
+function previewImage(event) {
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    var img = document.getElementById('card-preview-img');
+    var fallback = document.getElementById('card-preview-fallback');
+    if (img) {
+      img.src = e.target.result;
+      img.classList.remove('hidden');
+    }
+    if (fallback) fallback.classList.add('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+</script>
+{% endblock %}

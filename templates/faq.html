@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}FAQ{% endblock %}
+{% block deskripsi %}Pertanyaan yang sering diajukan seputar PR IPNU IPPNU Desa Banjardowo.{% endblock %}
+
+{% block isi %}
+<div class="halaman-wrap faq-page">
+
+  <!-- ================= HERO ================= -->
+  <header class="faq-hero reveal-item">
+    <div class="faq-hero-kiri">
+      <span class="faq-eyebrow">Pusat Bantuan</span>
+      <h1 class="faq-judul">Frequently Asked Questions</h1>
+      <p class="faq-sub">
+        Temukan jawaban atas pertanyaan yang paling sering diajukan seputar
+        keanggotaan, kegiatan, administrasi, dan kaderisasi PR IPNU IPPNU
+        Desa Banjardowo.
+      </p>
+
+      <div class="faq-stat-row">
+        <span class="faq-stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          {{ daftar_faq|length }} Pertanyaan
+        </span>
+        <span class="faq-stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          Jawaban Resmi
+        </span>
+        <span class="faq-stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Akses Publik
+        </span>
+      </div>
+    </div>
+
+    {% if pengguna and pengguna.adalah_admin %}
+    <div class="faq-hero-aksi">
+      <a href="{{ url_for('admin_faq_tambah') }}" class="tombol">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Tambah FAQ
+      </a>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if daftar_faq %}
+
+  <!-- ================= TOOLBAR ================= -->
+  <div class="faq-toolbar reveal-item">
+    <div class="faq-toolbar-label">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+      <span>Daftar Pertanyaan</span>
+    </div>
+
+    <div class="faq-toolbar-kanan">
+      <div class="faq-cari-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="search" id="faq-cari" placeholder="Cari pertanyaan…" aria-label="Cari FAQ">
+      </div>
+
+      <div class="faq-toolbar-btns">
+        <button type="button" class="faq-mini-btn" id="faq-buka-semua">Buka Semua</button>
+        <button type="button" class="faq-mini-btn" id="faq-tutup-semua">Tutup Semua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DAFTAR FAQ ================= -->
+  <div class="faq-list reveal-item" id="faq-list">
+    {% for f in daftar_faq %}
+    <details class="faq-item"
+             data-search="{{ (f.pertanyaan ~ ' ' ~ (f.jawaban|striptags))|lower }}">
+      <summary class="faq-pertanyaan">
+        <span class="faq-nomor" aria-hidden="true">{{ "%02d"|format(loop.index) }}</span>
+        <span class="faq-teks">{{ f.pertanyaan }}</span>
+        <span class="faq-chevron" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </span>
+      </summary>
+      <div class="faq-jawaban">
+        <div class="faq-jawaban-dalam">
+          {{ f.jawaban | safe }}
+
+          {% if pengguna and pengguna.adalah_admin %}
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px dashed var(--line);">
+            <a href="{{ url_for('admin_faq_ubah', id=f.id) }}"
+               class="tombol tombol-garis"
+               style="padding:6px 12px; font-size:0.75rem;">
+              Edit
+            </a>
+            <form method="post" action="{{ url_for('admin_faq_hapus', id=f.id) }}"
+                  onsubmit="return confirm('Hapus FAQ ini?')" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="tombol tombol-garis tombol-bahaya"
+                      style="padding:6px 12px; font-size:0.75rem;">
+                Hapus
+              </button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+
+  <div class="faq-tidak-ada" id="faq-tidak-ada" hidden>
+    <h3>Tidak ada pertanyaan yang cocok</h3>
+    <p>Coba gunakan kata kunci lain untuk mencari jawaban.</p>
+  </div>
+
+  {% else %}
+
+  <!-- ================= EMPTY STATE ================= -->
+  <div class="faq-kosong reveal-item">
+    <div class="faq-kosong-ikon" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    </div>
+    <h3>Belum ada FAQ</h3>
+    <p>
+      Pertanyaan yang sering diajukan beserta jawabannya akan tampil di halaman ini
+      setelah ditambahkan oleh pengurus.
+    </p>
+    <div class="faq-kosong-aksi">
+      {% if pengguna and pengguna.adalah_admin %}
+        <a href="{{ url_for('admin_faq_tambah') }}" class="tombol">Tambah FAQ Pertama</a>
+      {% else %}
+        <a href="{{ url_for('tutorial') }}" class="tombol">Lihat Tutorial</a>
+        <a href="{{ url_for('kategori') }}" class="tombol tombol-garis">Jelajahi Kategori</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% endif %}
+
+  <!-- ================= KARTU BANTUAN TAMBAHAN ================= -->
+  <section class="faq-bantuan reveal-item">
+    <div class="faq-bantuan-teks">
+      <h3>Masih butuh bantuan lain?</h3>
+      <p>
+        Jelajahi panduan praktis, arsip dokumen administrasi, atau telusuri seluruh
+        kategori konten yang tersedia di portal ini.
+      </p>
+    </div>
+    <div class="faq-bantuan-aksi">
+      <a href="{{ url_for('tutorial') }}" class="tombol tombol-garis">Tutorial</a>
+      <a href="{{ url_for('administrasi') }}" class="tombol tombol-garis">Dokumen</a>
+      <a href="{{ url_for('kategori') }}" class="tombol">Jelajahi Kategori</a>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('faq-cari');
+    const list = document.getElementById('faq-list');
+    const empty = document.getElementById('faq-tidak-ada');
+    const btnBuka = document.getElementById('faq-buka-semua');
+    const btnTutup = document.getElementById('faq-tutup-semua');
+
+    const items = list ? Array.from(list.querySelectorAll('.faq-item')) : [];
+
+    if (input && list) {
+      input.addEventListener('input', function () {
+        const q = this.value.trim().toLowerCase();
+        let tampil = 0;
+
+        items.forEach(item => {
+          const teks = item.dataset.search || '';
+          const cocok = !q || teks.includes(q);
+          item.style.display = cocok ? '' : 'none';
+          if (cocok) tampil++;
+        });
+
+        if (empty) empty.hidden = tampil > 0;
+        list.style.display = tampil > 0 ? '' : 'none';
+      });
+    }
+
+    if (btnBuka) {
+      btnBuka.addEventListener('click', () => {
+        items.forEach(item => {
+          if (item.style.display !== 'none') item.open = true;
+        });
+      });
+    }
+
+    if (btnTutup) {
+      btnTutup.addEventListener('click', () => {
+        items.forEach(item => { item.open = false; });
+      });
+    }
+  });
+</script>
+{% endblock %}

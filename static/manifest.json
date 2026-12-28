@@ -1,0 +1,15 @@
+{
+  "name": "PR IPNU IPPNU Banjardowo",
+  "short_name": "SIPNU",
+  "description": "Portal Informasi Pelajar Nahdlatul Ulama Desa Banjardowo",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#10b981",
+  "orientation": "any",
+  "icons": [
+    { "src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

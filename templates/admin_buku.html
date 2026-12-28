@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Kelola Buku{% endblock %}
+
+{% block isi %}
+<div class="admin">
+  <div class="admin-kepala">
+    <div>
+      <h1>Kelola Koleksi Buku</h1>
+      <p class="bantuan">Total: {{ daftar_buku|length }} buku</p>
+    </div>
+    <div class="aksi">
+      <a class="tombol" href="{{ url_for('admin_buku_tambah') }}">Tambah Buku</a>
+      <a class="tombol tombol-garis" href="{{ url_for('admin') }}">Kembali ke Berita</a>
+      {% include "_tombol_keluar.html" %}
+    </div>
+  </div>
+
+  <div class="buku-grid" style="grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin-top: 24px;">
+    {% for b in daftar_buku %}
+    <div class="buku-card" style="position: relative; {% if b.status == 'draft' %}opacity: 0.8;{% endif %}">
+
+      {% if b.status == 'draft' %}
+      <span style="position: absolute; top: 8px; left: 8px; z-index: 3; background: #fef3c7; color: #92400e; font-size: 0.6875rem; font-weight: 800; padding: 3px 8px; border-radius: 6px;">
+        DRAFT
+      </span>
+      {% endif %}
+
+      <div class="buku-cover">
+        {% if b.cover %}
+          <img src="{{ b.cover if b.cover.startswith('http') else foto_url(b.cover) }}" alt="{{ b.judul }}">
+        {% else %}
+          <div class="buku-placeholder"><span>{{ b.judul }}</span></div>
+        {% endif %}
+      </div>
+
+      <div class="buku-info">
+        <h3>{{ b.judul }}</h3>
+        <p class="meta" style="margin-bottom: 10px;">{{ b.penulis }}</p>
+
+        <a href="{{ url_for('admin_buku_ubah', id=b.id) }}"
+           class="tombol tombol-garis"
+           style="width: 100%; padding: 6px; font-size: 0.75rem; margin-bottom: 6px; display: block; text-align: center;">
+          Edit
+        </a>
+
+        <form method="post" action="{{ url_for('admin_buku_ubah_status', id=b.id) }}" style="margin-bottom: 6px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="{{ 'draft' if b.status == 'published' else 'published' }}">
+          <button class="tombol tombol-garis" style="width: 100%; padding: 6px; font-size: 0.75rem;">
+            {{ 'Jadikan Draft' if b.status == 'published' else 'Publikasikan' }}
+          </button>
+        </form>
+
+        <form method="post" action="{{ url_for('admin_buku_hapus', id=b.id) }}" onsubmit="return confirm('Hapus buku ini?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="tombol tombol-garis tombol-bahaya" style="width: 100%; padding: 6px; font-size: 0.75rem;">
+            Hapus
+          </button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <p class="kosong" style="grid-column: 1 / -1;">Belum ada buku yang ditambahkan.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

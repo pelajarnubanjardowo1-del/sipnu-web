@@ -1,0 +1,7 @@
+{# Partial tombol keluar (logout) — membutuhkan csrf_token #}
+<form method="post" action="{{ url_for('logout') }}" style="display:inline;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="tombol tombol-garis tombol-bahaya" style="padding: 8px 16px; font-size: 0.8125rem;">
+    Keluar
+  </button>
+</form>

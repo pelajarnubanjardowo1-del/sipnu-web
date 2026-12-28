@@ -1,0 +1,61 @@
+﻿{% extends "base.html" %}
+{% set pr = proker|default(none) %}
+{% block title %}{{ 'Edit Program Kerja' if pr else 'Tambah Program Kerja' }}{% endblock %}
+
+{% block isi %}
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {{ 'Edit Program Kerja' if pr else 'Tambah Program Kerja' }}
+                </h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    {{ 'Perbarui divisi atau poin program kerja.' if pr else 'Tambahkan daftar program kerja untuk divisi atau departemen.' }}
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <a href="{{ url_for('susunan') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Batal
+                </a>
+                <button type="submit" form="proker-form" class="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+                    <i data-lucide="save" class="w-4 h-4"></i> {{ 'Simpan Perubahan' if pr else 'Simpan' }}
+                </button>
+            </div>
+        </div>
+
+        <form id="proker-form"
+              action="{{ url_for('admin_proker_ubah', id=pr.id) if pr else url_for('admin_proker_tambah') }}"
+              method="POST"
+              class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-6 sm:p-8 shadow-xs space-y-6">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Nama Divisi / Jabatan <span class="text-rose-500">*</span></label>
+                <input type="text" name="divisi" required
+                       value="{{ pr.divisi if pr else '' }}"
+                       placeholder="Contoh: KETUA / DEPARTEMEN KADERISASI"
+                       class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Poin Program Kerja <span class="text-rose-500">*</span></label>
+                <textarea name="isi" rows="6" required
+                          placeholder="Tulis poin per baris, contoh:&#10;Mengatur rapat pleno&#10;Mengawasi kegiatan"
+                          class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright resize-y">{{ pr.isi if pr else '' }}</textarea>
+                <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-3.5 h-3.5"></i> Tekan Enter (baris baru) untuk memisahkan setiap poin program kerja.
+                </p>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+</script>
+{% endblock %}

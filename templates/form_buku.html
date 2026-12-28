@@ -1,0 +1,425 @@
+﻿{% extends "base.html" %}
+{% set b = buku|default(none) %}
+{% block title %}{{ 'Edit Koleksi Buku' if b else 'Tambah Koleksi Buku' }}{% endblock %}
+
+{% block isi %}
+<!-- Load Tailwind & Lucide khusus halaman ini -->
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+</style>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Header & Action Bar -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {{ 'Edit Koleksi Buku' if b else 'Tambah Koleksi Buku' }}
+                </h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    {% if b %}
+                        Perbarui metadata atau ganti berkas PDF/cover buku yang sudah ada.
+                    {% else %}
+                        Unggah berkas PDF buku/modul dan lengkapi metadata agar dapat dibaca dan diunduh di halaman koleksi.
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-auto shrink-0">
+                <a href="{{ url_for('admin_buku') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Batal
+                </a>
+                <button type="button" onclick="handleSaveBook('draft')" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-200 transition-colors">
+                    <i data-lucide="save" class="w-4 h-4 text-amber-500"></i>
+                    {{ 'Simpan sebagai Draft' if b else 'Simpan Draft' }}
+                </button>
+                <button type="button" onclick="handleSaveBook('published')" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                    {{ 'Simpan Perubahan' if b else 'Publikasikan Buku' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN FORM -->
+        <form id="book-form"
+              action="{{ url_for('admin_buku_ubah', id=b.id) if b else url_for('admin_buku_tambah') }}"
+              method="POST" enctype="multipart/form-data"
+              class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" id="book-status" value="{{ b.status if b else 'published' }}">
+
+            <!-- LEFT COLUMN (8 COLS) -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- Card 1: Info Utama -->
+                <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 sm:p-6 space-y-5 shadow-xs">
+                    <div class="border-b border-slate-200 dark:border-ipnu-border pb-3.5">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="book-marked" class="w-4 h-4 text-ipnu-bright"></i> Informasi Utama Buku
+                        </h2>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Judul Buku <span class="text-rose-500">*</span></label>
+                            <span id="title-counter" class="text-xs font-mono text-slate-400">0 / 120</span>
+                        </div>
+                        <input type="text" id="book-title" name="judul" maxlength="120" required
+                               value="{{ b.judul if b else '' }}"
+                               placeholder="Contoh: Modul Makesta IPNU-IPPNU 2026"
+                               class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Slug URL Otomatis</label>
+                        <div class="flex rounded-lg overflow-hidden border border-slate-300 dark:border-ipnu-border">
+                            <span class="inline-flex items-center px-3 bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono text-xs border-r border-slate-300 dark:border-ipnu-border select-none">/buku/</span>
+                            <input type="text" id="book-slug" readonly placeholder="modul-makesta" class="flex-1 px-3 py-2 text-xs font-mono bg-slate-100/60 dark:bg-ipnu-input/80 text-slate-600 dark:text-slate-300 focus:outline-none cursor-not-allowed">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Penulis / Penyusun <span class="text-rose-500">*</span></label>
+                            <input type="text" id="book-author" name="penulis" required
+                                   value="{{ b.penulis if b else '' }}"
+                                   placeholder="Tim Kaderisasi"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Penerbit / Lembaga</label>
+                            <input type="text" id="book-publisher" name="penerbit"
+                                   value="{{ b.penerbit if b else '' }}"
+                                   placeholder="PW IPNU Jatim"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Kategori Koleksi <span class="text-rose-500">*</span></label>
+                            <select id="book-category" name="kategori" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright">
+                                <option value="Modul Kaderisasi" {% if b and b.kategori == 'Modul Kaderisasi' %}selected{% endif %}>Modul Kaderisasi (Makesta/Lakmud)</option>
+                                <option value="Ke-NU-an & Aswaja" {% if b and b.kategori == 'Ke-NU-an & Aswaja' %}selected{% endif %}>Ke-NU-an & Aswaja</option>
+                                <option value="Pedoman Administrasi" {% if b and b.kategori == 'Pedoman Administrasi' %}selected{% endif %}>Pedoman Administrasi & PPOA</option>
+                                <option value="Sejarah & Kebangsaan" {% if b and b.kategori == 'Sejarah & Kebangsaan' %}selected{% endif %}>Sejarah & Kebangsaan</option>
+                                <option value="Literasi & Umum" {% if b and b.kategori == 'Literasi & Umum' %}selected{% endif %}>Literasi & Umum</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Tahun Terbit</label>
+                                <input type="number" id="book-year" name="tahun"
+                                       value="{{ b.tahun if b and b.tahun else '2026' }}"
+                                       class="w-full px-3 py-2 text-sm font-mono bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Halaman</label>
+                                <input type="number" id="book-pages" name="halaman"
+                                       value="{{ b.halaman if b and b.halaman else '' }}"
+                                       placeholder="96"
+                                       class="w-full px-3 py-2 text-sm font-mono bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Sinopsis & Deskripsi Buku</label>
+                            <span id="synopsis-counter" class="text-xs font-mono text-slate-400">0 / 600</span>
+                        </div>
+                        <textarea id="book-synopsis" name="deskripsi" rows="4" maxlength="600"
+                                  placeholder="Jelaskan ringkasan materi, daftar bab utama, atau sasaran kader pembaca buku ini..."
+                                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright resize-y">{{ b.deskripsi if b and b.deskripsi else '' }}</textarea>
+                    </div>
+                </section>
+
+                <!-- Card 2: Berkas PDF -->
+                <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 sm:p-6 space-y-5 shadow-xs">
+                    <div class="border-b border-slate-200 dark:border-ipnu-border pb-3.5">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-4 h-4 text-ipnu-bright"></i>
+                            Berkas Digital PDF
+                            {% if not (b and b.file_pdf) %}
+                                <span class="text-rose-500">*</span>
+                            {% endif %}
+                        </h2>
+                    </div>
+
+                    {% if b and b.file_pdf %}
+                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                        <span>PDF saat ini: <code class="font-mono">{{ b.file_pdf }}</code>. Biarkan kosong jika tidak ingin mengganti berkas PDF.</span>
+                    </div>
+                    {% endif %}
+
+                    <div id="pdf-dropzone" onclick="document.getElementById('pdf-input').click()" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-ipnu-bright bg-slate-50 dark:bg-ipnu-input/60 rounded-xl p-7 text-center transition-all cursor-pointer group">
+                        <input type="file" id="pdf-input" name="file_pdf" class="hidden" accept=".pdf,application/pdf"
+                               {% if not (b and b.file_pdf) %}required{% endif %}
+                               onchange="handlePdfSelect(event)">
+                        <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto mb-3 transition-all">
+                            <i data-lucide="file-up" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
+                            <span class="text-emerald-600 dark:text-ipnu-bright font-semibold underline">Klik untuk memilih file PDF</span> atau seret & lepas di sini
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1.5">
+                            Format: <span class="font-mono text-slate-700 dark:text-slate-300">.PDF</span>
+                            • Maksimal <span class="font-mono text-slate-700 dark:text-slate-300">50 MB</span>
+                        </p>
+                    </div>
+
+                    <div id="pdf-file-card" class="hidden">
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-ipnu-input border border-emerald-500/40 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/30 flex flex-col items-center justify-center shrink-0 text-rose-500">
+                                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                                    <span class="text-[9px] font-mono font-extrabold mt-0.5">PDF</span>
+                                </div>
+                                <div class="min-w-0">
+                                    <p id="pdf-filename" class="text-sm font-semibold text-slate-900 dark:text-white truncate">dokumen.pdf</p>
+                                    <p id="pdf-filesize" class="text-xs font-mono font-semibold text-emerald-600 dark:text-ipnu-bright mt-1">0.0 MB</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="removePdf()" class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN (4 COLS) -->
+            <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
+
+                <!-- Card 3: Live Preview -->
+                <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border overflow-hidden shadow-xs">
+                    <div class="flex items-center justify-between px-4 pt-3 pb-2 bg-slate-50 dark:bg-ipnu-input/80 border-b border-slate-200 dark:border-ipnu-border">
+                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Kartu Koleksi (Live)</span>
+                        <span class="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-600 dark:text-ipnu-bright">
+                            <span class="w-1.5 h-1.5 rounded-full bg-ipnu-bright animate-pulse"></span> LIVE
+                        </span>
+                    </div>
+
+                    <div class="p-4">
+                        <div class="bg-white dark:bg-ipnu-card border border-slate-200 dark:border-ipnu-border rounded-xl overflow-hidden shadow-sm transition-colors">
+                            <!-- Area Gambar & Kategori -->
+                            <div class="relative h-44 bg-slate-100 dark:bg-ipnu-bg flex items-center justify-center overflow-hidden border-b border-slate-200 dark:border-ipnu-border transition-colors">
+                                {% set cover_ada = b and b.cover %}
+                                <img id="card-preview-cover"
+                                     src="{{ (b.cover if b.cover.startswith('http') else foto_url(b.cover)) if cover_ada else '' }}"
+                                     class="{{ '' if cover_ada else 'hidden' }} w-full h-full object-cover">
+                                <div id="card-preview-fallback" class="{{ 'hidden' if cover_ada else '' }} p-4 text-center flex flex-col items-center justify-center">
+                                    <div class="w-11 h-11 rounded-full bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 flex items-center justify-center mb-2 text-emerald-600 dark:text-ipnu-bright">
+                                        <i data-lucide="book-open" class="w-5 h-5"></i>
+                                    </div>
+                                    <p id="card-fallback-title" class="text-xs font-bold text-slate-800 dark:text-emerald-300 line-clamp-2 max-w-[200px]">
+                                        {{ b.judul if b and b.judul else 'Judul Koleksi Buku Digital' }}
+                                    </p>
+                                    <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">PR IPNU-IPPNU Banjardowo</span>
+                                </div>
+
+                                <span id="card-preview-category" class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-ipnu-bg text-emerald-700 dark:text-ipnu-bright border border-slate-300 dark:border-emerald-500/30 max-w-[75%] truncate shadow-sm">
+                                    {{ b.kategori if b and b.kategori else 'Modul Kaderisasi' }}
+                                </span>
+
+                                {% set status_awal = b.status if b and b.status else 'published' %}
+                                <span id="card-preview-status"
+                                      class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[10px] font-bold {{ 'bg-amber-500 text-white' if status_awal == 'draft' else 'bg-ipnu-bright text-slate-950' }}">
+                                    {{ 'DRAFT' if status_awal == 'draft' else 'PUBLISHED' }}
+                                </span>
+                            </div>
+
+                            <!-- Area Teks & Tombol -->
+                            <div class="p-4 space-y-2.5 bg-white dark:bg-ipnu-card transition-colors">
+                                <h4 id="card-preview-title" class="text-sm font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                                    {{ b.judul if b and b.judul else 'Judul Buku Digital Anda Akan Tampil di Sini' }}
+                                </h4>
+                                <p id="card-preview-author" class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+                                    <i data-lucide="user" class="w-3.5 h-3.5 text-emerald-600 dark:text-ipnu-bright shrink-0"></i>
+                                    <span class="truncate">{{ b.penulis if b and b.penulis else 'Tim Kaderisasi PR Banjardowo' }}</span>
+                                </p>
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono pt-0.5">
+                                    <span id="card-preview-year" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-ipnu-input border border-slate-200 dark:border-ipnu-border text-slate-600 dark:text-slate-300">
+                                        {{ b.tahun if b and b.tahun else '2026' }}
+                                    </span>
+                                    <span id="card-preview-pages" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-ipnu-input border border-slate-200 dark:border-ipnu-border text-slate-600 dark:text-slate-300">
+                                        {{ b.halaman if b and b.halaman else '0' }} hlm
+                                    </span>
+                                    <span id="card-preview-pdfsize" class="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-500/25">PDF • 0.0 MB</span>
+                                </div>
+                                <div class="pt-2 flex items-center gap-2">
+                                    <button type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg transition-colors">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh
+                                    </button>
+                                    <button type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-ipnu-card hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-ipnu-border rounded-lg transition-colors">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-600 dark:text-ipnu-bright"></i> Baca
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card 4: Cover -->
+                <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 space-y-4 shadow-xs">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="image" class="w-4 h-4 text-ipnu-bright"></i> Sampul Buku (Cover 3:4)
+                    </h3>
+                    <div class="flex items-start gap-4">
+                        <div class="w-24 h-32 rounded-lg bg-slate-100 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border overflow-hidden shrink-0 flex items-center justify-center relative">
+                            {% set thumb_ada = b and b.cover %}
+                            <img id="cover-thumb-img"
+                                 src="{{ (b.cover if b.cover.startswith('http') else foto_url(b.cover)) if thumb_ada else '' }}"
+                                 class="{{ '' if thumb_ada else 'hidden' }} w-full h-full object-cover">
+                            <div id="cover-thumb-empty" class="{{ 'hidden' if thumb_ada else '' }} text-center p-2">
+                                <i data-lucide="book" class="w-6 h-6 text-slate-400 mx-auto mb-1"></i>
+                                <span class="text-[10px] text-slate-400 block">Cover 3:4</span>
+                            </div>
+                        </div>
+                        <div class="flex-1 space-y-2">
+                            <input type="file" id="cover-input" name="cover_file" class="hidden" accept="image/jpeg,image/png,image/webp" onchange="handleCoverUpload(event)">
+                            <button type="button" onclick="document.getElementById('cover-input').click()" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                {{ 'Ganti Cover' if b and b.cover else 'Unggah Cover' }}
+                            </button>
+                            <button type="button" onclick="generateOfficialCover()" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-ipnu-bright bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Generate Otomatis
+                            </button>
+                            {% if b and b.cover %}
+                            <p class="text-[10px] text-slate-500 text-center">Biarkan kosong jika tidak ingin mengganti cover lama.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons();
+
+        const titleInput = document.getElementById('book-title');
+        const authorInput = document.getElementById('book-author');
+        const categorySelect = document.getElementById('book-category');
+        const yearInput = document.getElementById('book-year');
+        const pagesInput = document.getElementById('book-pages');
+        const synopsisInput = document.getElementById('book-synopsis');
+        const titleCounter = document.getElementById('title-counter');
+        const synopsisCounter = document.getElementById('synopsis-counter');
+
+        function syncPreview() {
+            const title = titleInput.value || 'Judul Buku Digital Anda Akan Tampil di Sini';
+            const author = authorInput.value || 'Tim Kaderisasi PR Banjardowo';
+            const category = categorySelect.value || 'Modul Kaderisasi';
+            const year = yearInput.value || '2026';
+            const pages = pagesInput.value || '0';
+
+            document.getElementById('card-preview-title').textContent = title;
+            document.getElementById('card-fallback-title').textContent = title;
+            document.getElementById('card-preview-author').querySelector('span').textContent = author;
+            document.getElementById('card-preview-category').textContent = category;
+            document.getElementById('card-preview-year').textContent = year;
+            document.getElementById('card-preview-pages').textContent = `${pages} hlm`;
+
+            // Update counter
+            titleCounter.textContent = `${titleInput.value.length} / 120`;
+            synopsisCounter.textContent = `${synopsisInput.value.length} / 600`;
+
+            // Slug Auto Generate
+            if (titleInput.value) {
+                document.getElementById('book-slug').value = titleInput.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/(^-|-$)/g, '');
+            } else {
+                document.getElementById('book-slug').value = '';
+            }
+        }
+
+        titleInput.addEventListener('input', syncPreview);
+        authorInput.addEventListener('input', syncPreview);
+        categorySelect.addEventListener('change', syncPreview);
+        yearInput.addEventListener('input', syncPreview);
+        pagesInput.addEventListener('input', syncPreview);
+        synopsisInput.addEventListener('input', syncPreview);
+
+        syncPreview();
+    });
+
+    function handleSaveBook(actionType) {
+        const form = document.getElementById('book-form');
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        document.getElementById('book-status').value = actionType;
+
+        const badge = document.getElementById('card-preview-status');
+        if (badge) {
+            if (actionType === 'draft') {
+                badge.textContent = 'DRAFT';
+                badge.className = 'absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-white';
+            } else {
+                badge.textContent = 'PUBLISHED';
+                badge.className = 'absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[10px] font-bold bg-ipnu-bright text-slate-950';
+            }
+        }
+
+        form.submit();
+    }
+
+    function handlePdfSelect(event) {
+        const file = event.target.files[0];
+        const card = document.getElementById('pdf-file-card');
+        if (!file) {
+            card.classList.add('hidden');
+            return;
+        }
+        document.getElementById('pdf-filename').textContent = file.name;
+        document.getElementById('pdf-filesize').textContent = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+        card.classList.remove('hidden');
+        document.getElementById('card-preview-pdfsize').textContent =
+            'PDF • ' + (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function removePdf() {
+        document.getElementById('pdf-input').value = '';
+        document.getElementById('pdf-file-card').classList.add('hidden');
+    }
+
+    function handleCoverUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const preview = document.getElementById('card-preview-cover');
+            preview.src = e.target.result;
+            preview.classList.remove('hidden');
+            document.getElementById('card-preview-fallback').classList.add('hidden');
+
+            const thumb = document.getElementById('cover-thumb-img');
+            thumb.src = e.target.result;
+            thumb.classList.remove('hidden');
+            document.getElementById('cover-thumb-empty').classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function generateOfficialCover() {
+        // Placeholder: silakan isi sesuai kebutuhan atau biarkan tombol ini
+        alert('Fitur generate cover otomatis belum diaktifkan.');
+    }
+</script>
+{% endblock %}

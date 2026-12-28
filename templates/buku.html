@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Koleksi Buku Digital{% endblock %}
+
+{% block isi %}
+<!-- Hero Section Buku -->
+<section class="buku-hero reveal-item">
+  <div class="buku-hero-inner">
+    <h1 class="judul-buku">Jelajahi Koleksi Digital Kami</h1>
+    <p class="sub-buku">Temukan ratusan buku berkualitas dalam koleksi kami.</p>
+
+    <form method="get" action="{{ url_for('buku') }}" class="buku-search" role="search">
+      <input type="search" name="q" value="{{ q }}" placeholder="Cari judul atau penulis..." aria-label="Cari buku">
+      <button type="submit" aria-label="Cari">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.3-4.3"/>
+        </svg>
+      </button>
+    </form>
+  </div>
+</section>
+
+<div class="beranda">
+  <div class="kepala-seksi" style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <p class="meta" style="font-size: 1rem; color: var(--muted); margin: 0;">
+      {% if q %}
+        Menampilkan hasil untuk "{{ q }}" ({{ daftar_buku|length }} buku)
+      {% else %}
+        Menampilkan semua koleksi ({{ daftar_buku|length }} buku)
+      {% endif %}
+    </p>
+
+    {% if pengguna and pengguna.adalah_admin %}
+      <a href="{{ url_for('admin_buku_tambah') }}" class="tombol" style="padding: 8px 16px; font-size: 0.875rem;">+ Tambah Buku</a>
+    {% endif %}
+  </div>
+
+  <div class="buku-grid reveal-item">
+    {% for b in daftar_buku %}
+    <div class="buku-card" style="position: relative; display: flex; flex-direction: column;">
+
+      <!-- Link ke detail buku -->
+      <a href="{{ url_for('detail_buku', id=b.id) }}" style="display: block; text-decoration: none; color: inherit; flex: 1;">
+        <div class="buku-cover">
+          {% if b.cover %}
+            <img src="{{ b.cover if b.cover.startswith('http') else foto_url(b.cover) }}" alt="Cover {{ b.judul }}" loading="lazy">
+          {% else %}
+            <div class="buku-placeholder">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+              <span>{{ b.judul }}</span>
+            </div>
+          {% endif %}
+
+          {% if b.status == 'draft' %}
+          <span style="position: absolute; top: 8px; left: 8px; background: #f59e0b; color: #fff; font-size: 0.6875rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; z-index: 2;">
+            DRAFT
+          </span>
+          {% endif %}
+        </div>
+        <div class="buku-info">
+          <h3>{{ b.judul }}</h3>
+          <p class="meta">{{ b.penulis }}</p>
+        </div>
+      </a>
+
+      <!-- Tombol Edit & Hapus khusus Admin/Developer -->
+      {% if pengguna and pengguna.adalah_admin %}
+      <div style="display: flex; gap: 6px; padding: 0 12px 12px; margin-top: auto;">
+        <a href="{{ url_for('admin_buku_ubah', id=b.id) }}"
+           class="tombol tombol-garis"
+           style="flex: 1; padding: 6px 8px; font-size: 0.75rem; text-align: center; justify-content: center;">
+          Edit
+        </a>
+        <form method="post"
+              action="{{ url_for('admin_buku_hapus', id=b.id) }}"
+              onsubmit="return confirm('Hapus buku {{ b.judul }}? Tindakan tidak bisa dibatalkan.')"
+              style="flex: 1; margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit"
+                  class="tombol tombol-garis tombol-bahaya"
+                  style="width: 100%; padding: 6px 8px; font-size: 0.75rem; justify-content: center;">
+            Hapus
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+    </div>
+    {% else %}
+    <div class="kosong-besar kotak-besar" style="grid-column: 1 / -1;">
+      <h2>Belum ada buku di koleksi</h2>
+      <p>Buku yang ditambahkan oleh admin akan muncul di sini.</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

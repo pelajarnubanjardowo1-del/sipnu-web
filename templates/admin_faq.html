@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Kelola FAQ{% endblock %}
+{% block isi %}
+<div class="admin">
+  <div class="admin-kepala">
+    <div><h1>Kelola FAQ</h1></div>
+    <div class="aksi">
+      <a href="{{ url_for('admin_faq_tambah') }}" class="tombol">+ Tambah FAQ</a>
+      <a href="{{ url_for('faq') }}" class="tombol tombol-garis">Lihat Publik</a>
+      {% include "_tombol_keluar.html" %}
+    </div>
+  </div>
+  <div class="kotak-form" style="max-width: 100%; margin-top: 24px;">
+    {% for f in daftar_faq %}
+    <div style="display: flex; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--line);">
+      <div><strong>{{ f.pertanyaan }}</strong></div>
+      <form method="post" action="{{ url_for('admin_faq_hapus', id=f.id) }}" onsubmit="return confirm('Hapus?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="tombol tombol-garis tombol-bahaya" style="padding: 6px 12px; font-size: 0.75rem;">Hapus</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

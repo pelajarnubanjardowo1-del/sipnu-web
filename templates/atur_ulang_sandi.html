@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Atur Ulang Kata Sandi{% endblock %}
+
+{% block isi %}
+<div class="masuk">
+  <aside class="masuk-panel">
+    <p class="masuk-merek">SIPNU</p>
+    <div>
+      <h2>Buat kata sandi baru.</h2>
+      <p>Pastikan kata sandi baru Anda kuat dan mudah Anda ingat.</p>
+    </div>
+  </aside>
+
+  <section class="masuk-form">
+    <form method="post" action="{{ url_for('atur_ulang_sandi', token=token) }}" class="kolom-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div>
+        <h1>Kata Sandi Baru</h1>
+        <p class="bantuan">Silakan buat kata sandi baru untuk akun Anda.</p>
+      </div>
+
+      <label class="medan">
+        <span>Kata sandi baru <small>(minimal 8 karakter)</small></span>
+        <div class="sandi">
+          <input type="password" name="password" autocomplete="new-password" required minlength="8" autofocus>
+          <button type="button" class="lihat" aria-label="Tampilkan kata sandi">Lihat</button>
+        </div>
+      </label>
+
+      <label class="medan">
+        <span>Ulangi kata sandi baru</span>
+        <div class="sandi">
+          <input type="password" name="ulang" autocomplete="new-password" required minlength="8">
+          <button type="button" class="lihat" aria-label="Tampilkan kata sandi">Lihat</button>
+        </div>
+      </label>
+
+      <button class="tombol blok" type="submit">Simpan Kata Sandi</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

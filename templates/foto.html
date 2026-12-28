@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Galeri Kegiatan{% endblock %}
+
+{% block isi %}
+<div class="beranda galeri-page">
+
+  <!-- ================= HERO ================= -->
+  <section class="galeri-hero reveal-item">
+    <span class="galeri-hero-tag">MOMEN BERHARGA</span>
+    <h1>Galeri Kegiatan</h1>
+    <div class="galeri-hero-garis"></div>
+    <p>Dokumentasi kegiatan pilihan kami, penuh kenangan dan semangat kebersamaan.</p>
+
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:20px;">
+      <span class="galeri-pill">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M9 21V9"/></svg>
+        {{ daftar_album|length }} Album
+      </span>
+      {% set total_foto = namespace(n=0) %}
+      {% for a in daftar_album %}{% set total_foto.n = total_foto.n + a.fotos|length %}{% endfor %}
+      <span class="galeri-pill">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        {{ total_foto.n }} Foto
+      </span>
+    </div>
+
+    {% if pengguna and pengguna.adalah_admin %}
+    <div style="margin-top: 22px;">
+      <a href="{{ url_for('admin_galeri_tambah') }}"
+         class="tombol galeri-btn-upload"
+         style="text-decoration:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Upload Foto Baru
+      </a>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- ================= DAFTAR ALBUM ================= -->
+  <div class="album-list">
+    {% for album in daftar_album %}
+    <div class="album-item reveal-item" data-album-id="{{ album.id }}" style="margin-bottom: 56px;">
+
+      <div class="album-head">
+        <div>
+          <h2 class="album-judul" style="margin:0;">
+            Event - {{ album.judul }}
+            <small>({{ album.fotos|length }} foto)</small>
+          </h2>
+          <p class="meta" style="margin:6px 0 0;">
+            {{ album.tanggal.strftime('%d %B %Y') }}
+            {% if album.deskripsi %} &middot; {{ album.deskripsi }}{% endif %}
+          </p>
+        </div>
+
+        {% if pengguna and pengguna.adalah_admin %}
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="{{ url_for('admin_galeri_tambah', album=album.judul, deskripsi=album.deskripsi or '') }}"
+             class="tombol tombol-garis"
+             style="padding:6px 12px; font-size:0.75rem; text-decoration:none;">
+            + Tambah Foto ke Album
+          </a>
+          <form method="post"
+                action="{{ url_for('admin_galeri_album_hapus', id=album.id) }}"
+                onsubmit="return confirm('Hapus seluruh album ini beserta semua fotonya?')"
+                style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit"
+                    class="tombol tombol-garis tombol-bahaya"
+                    style="padding:6px 12px; font-size:0.75rem;">
+              Hapus Album
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Grid foto -->
+      <div class="album-grid" data-role="grid">
+        {% for foto in album.fotos %}
+        <div class="foto-card {{ 'foto-extra' if loop.index > 3 else '' }} {{ 'is-hidden' if loop.index > 3 else '' }}"
+             style="position:relative;">
+
+          <div class="foto-media"
+               data-src="{{ foto_url(foto.file_foto) }}"
+               data-judul="{{ foto.judul }}"
+               data-tanggal="{{ foto.tanggal.strftime('%d %b %Y') }}"
+               onclick="bukaLightbox(this.dataset.src, this.dataset.judul, this.dataset.tanggal)"
+               style="cursor: pointer; width:100%; height:100%; position:relative; overflow:hidden;">
+
+            <img src="{{ foto_url(foto.file_foto) }}"
+                 alt="{{ foto.judul }}"
+                 loading="lazy"
+                 onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+
+            <div class="foto-fallback" style="display:none;">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>{{ foto.judul }}</span>
+            </div>
+
+            <div class="foto-card-info">
+              <h3>{{ foto.judul }}</h3>
+              <span class="foto-tanggal">{{ foto.tanggal.strftime('%d %b %Y') }}</span>
+            </div>
+          </div>
+
+          {% if pengguna and pengguna.adalah_admin %}
+          <div class="foto-admin-bar">
+            <a href="{{ url_for('admin_galeri_ubah', id=foto.id) }}"
+               class="tombol tombol-garis"
+               style="padding:4px 8px; font-size:0.7rem; text-decoration:none;">
+              Edit
+            </a>
+            <form method="post"
+                  action="{{ url_for('admin_galeri_hapus', id=foto.id) }}"
+                  onsubmit="return confirm('Hapus foto ini?')"
+                  style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit"
+                      class="tombol tombol-garis tombol-bahaya"
+                      style="padding:4px 8px; font-size:0.7rem;">
+                Hapus
+              </button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if album.fotos|length > 3 %}
+        <button type="button"
+                class="foto-card lihat-semua-card btn-lihat-semua"
+                onclick="toggleAlbumPhotos({{ album.id }}, this)">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span class="lihat-semua-label">Lihat Semua ({{ album.fotos|length }} Foto)</span>
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+      <div class="kosong-besar kotak-besar" style="text-align: center; padding: 60px 20px;">
+        <h2>Belum ada album galeri</h2>
+        <p>Foto-foto kegiatan yang diunggah pengurus akan tampil di sini.</p>
+        {% if pengguna and pengguna.adalah_admin %}
+        <a href="{{ url_for('admin_galeri_tambah') }}" class="tombol" style="text-decoration:none;">
+          Upload Foto Pertama
+        </a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- ================= LIGHTBOX PREVIEW ================= -->
+<div id="lightbox-galeri" class="lightbox-overlay" style="display:none;" onclick="tutupLightbox(event)">
+  <button type="button" class="lightbox-close" onclick="tutupLightbox()" aria-label="Tutup">&times;</button>
+  <div class="lightbox-dalam" onclick="event.stopPropagation()">
+    <img id="lightbox-img" src="" alt="">
+    <div class="lightbox-caption">
+      <strong id="lightbox-judul"></strong>
+      <span id="lightbox-tanggal"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ============ TOGGLE ALBUM ============ */
+  function toggleAlbumPhotos(albumId, btn) {
+    const albumItem = btn.closest('.album-item');
+    if (!albumItem) return;
+
+    const extras = albumItem.querySelectorAll('.foto-extra');
+    const isExpanded = albumItem.classList.toggle('album-expanded');
+
+    extras.forEach(el => {
+      el.classList.toggle('is-hidden', !isExpanded);
+    });
+
+    const label = btn.querySelector('.lihat-semua-label');
+    const total = albumItem.querySelectorAll('.foto-card:not(.lihat-semua-card)').length;
+
+    btn.classList.toggle('is-expanded', isExpanded);
+    if (label) {
+      label.textContent = isExpanded ? 'Tampilkan Lebih Sedikit' : 'Lihat Semua (' + total + ' Foto)';
+    }
+    if (!isExpanded) albumItem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ============ LIGHTBOX ============ */
+  function bukaLightbox(src, judul, tanggal) {
+    const lb = document.getElementById('lightbox-galeri');
+    const img = document.getElementById('lightbox-img');
+    if (!lb || !img) return;
+    img.src = src;
+    img.style.display = 'block';
+    img.onerror = function () { img.style.display = 'none'; };
+    document.getElementById('lightbox-judul').textContent = judul || '';
+    document.getElementById('lightbox-tanggal').textContent = tanggal || '';
+    lb.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function tutupLightbox(e) {
+    const lb = document.getElementById('lightbox-galeri');
+    if (!lb) return;
+    if (e && e.target !== lb) return;
+    lb.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') tutupLightbox();
+  });
+</script>
+{% endblock %}

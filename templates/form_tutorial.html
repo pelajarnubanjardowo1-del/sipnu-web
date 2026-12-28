@@ -1,0 +1,158 @@
+﻿{% extends "base.html" %}
+{% set t = tutorial|default(none) %}
+{% block title %}{{ 'Edit Tutorial' if t else 'Tambah Tutorial' }}{% endblock %}
+
+{% block isi %}
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {{ 'Edit Tutorial' if t else 'Tambah Tutorial' }}
+                </h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    {{ 'Perbarui judul, isi panduan, atau ganti gambar tutorial.' if t else 'Tulis panduan lengkap dengan gambar pendukung.' }}
+                </p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+                <a href="{{ url_for('tutorial') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 transition-colors">
+                    Batal
+                </a>
+                <button type="submit" form="tutorial-form" class="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    {{ 'Simpan Perubahan' if t else 'Simpan Tutorial' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <form id="tutorial-form"
+              action="{{ url_for('admin_tutorial_ubah', id=t.id) if t else url_for('admin_tutorial_tambah') }}"
+              method="POST" enctype="multipart/form-data"
+              class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-6 sm:p-8 shadow-xs space-y-6">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                    Judul Tutorial <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" name="judul" required
+                       value="{{ t.judul if t else '' }}"
+                       placeholder="Contoh: Cara Menggunakan Fitur Pencarian"
+                       class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+            </div>
+
+            <!-- KOTAK SISIPKAN GAMBAR -->
+            <div class="p-4 rounded-lg border border-dashed border-emerald-500/50 bg-emerald-50 dark:bg-emerald-900/10">
+                <label class="block text-sm font-bold text-emerald-800 dark:text-emerald-400 mb-2 flex items-center gap-2">
+                    <i data-lucide="image-plus" class="w-4 h-4"></i> Sisipkan Gambar ke Dalam Teks (Opsional)
+                </label>
+                <div class="flex flex-col sm:flex-row items-center gap-3">
+                    <input type="file" id="input-konten-gambar" accept="image/*"
+                           class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200">
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button type="button" onclick="sisipkanGambar('tengah', this)" class="flex-1 sm:flex-none px-3 py-2 text-xs font-semibold bg-emerald-600 text-white rounded hover:bg-emerald-500">Tengah</button>
+                        <button type="button" onclick="sisipkanGambar('kiri', this)" class="flex-1 sm:flex-none px-3 py-2 text-xs font-semibold bg-slate-600 text-white rounded hover:bg-slate-500">Kiri</button>
+                        <button type="button" onclick="sisipkanGambar('kanan', this)" class="flex-1 sm:flex-none px-3 py-2 text-xs font-semibold bg-slate-600 text-white rounded hover:bg-slate-500">Kanan</button>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">
+                    Pilih gambar, lalu klik tombol posisi (Tengah/Kiri/Kanan). Tag gambar akan otomatis masuk ke kotak teks di bawah.
+                </p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                    Isi Konten (Mendukung HTML) <span class="text-rose-500">*</span>
+                </label>
+                <textarea id="isi-konten" name="isi" rows="12" required
+                          placeholder="Tuliskan langkah-langkah tutorial di sini..."
+                          class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all font-mono">{{ t.isi if t else '' }}</textarea>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                    Gambar Sampul / Cover {% if not t %}<small class="text-slate-400">(Untuk Halaman Depan)</small>{% endif %}
+                </label>
+
+                {% if t and t.gambar %}
+                <div class="mb-3 flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-ipnu-input border border-slate-200 dark:border-ipnu-border">
+                    <img src="{{ foto_url(t.gambar) }}" alt="Cover saat ini"
+                         class="w-24 h-16 object-cover rounded border border-slate-300 dark:border-ipnu-border">
+                    <div class="text-xs text-slate-500 dark:text-slate-400">
+                        <strong class="text-slate-700 dark:text-slate-200 block">Cover saat ini sudah tersimpan.</strong>
+                        Biarkan kosong jika tidak ingin mengganti gambar sampul.
+                    </div>
+                </div>
+                {% endif %}
+
+                <input type="file" name="gambar" accept="image/*"
+                       class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+
+    async function sisipkanGambar(posisi, btn) {
+        const fileInput = document.getElementById('input-konten-gambar');
+        const textarea = document.getElementById('isi-konten');
+
+        if (!fileInput.files.length) {
+            alert('Silakan pilih gambar terlebih dahulu!');
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const formData = new FormData();
+        formData.append('gambar', file);
+
+        const originalText = btn ? btn.innerText : '...';
+        if (btn) {
+            btn.innerText = '...';
+            btn.disabled = true;
+        }
+
+        try {
+            const response = await fetch('{{ url_for("upload_gambar_konten") }}', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token() }}' },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.url) {
+                let style = '';
+                if (posisi === 'tengah') style = 'display:block; margin: 20px auto; max-width: 100%; border-radius: 8px;';
+                if (posisi === 'kiri') style = 'float:left; margin: 0 20px 10px 0; max-width: 50%; border-radius: 8px;';
+                if (posisi === 'kanan') style = 'float:right; margin: 0 0 10px 20px; max-width: 50%; border-radius: 8px;';
+
+                const imgTag = `<br><img src="/static/uploads/${data.url}" style="${style}">\n`;
+
+                const startPos = textarea.selectionStart;
+                const endPos = textarea.selectionEnd;
+                textarea.value = textarea.value.substring(0, startPos) + imgTag + textarea.value.substring(endPos, textarea.value.length);
+
+                fileInput.value = '';
+                alert('Gambar berhasil disisipkan ke dalam teks!');
+            } else {
+                alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+            }
+        } catch (error) {
+            alert('Terjadi kesalahan saat mengunggah gambar.');
+        } finally {
+            if (btn) {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+    }
+</script>
+{% endblock %}

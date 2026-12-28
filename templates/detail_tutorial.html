@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t.judul }}{% endblock %}
+
+{% block isi %}
+<div class="beranda">
+  <div class="breadcrumb" style="margin-bottom: 24px;">
+    <a href="{{ url_for('tutorial') }}">Tutorial</a>
+    <span class="pemisah">&gt;</span>
+    <span class="aktif">{{ t.judul }}</span>
+  </div>
+
+  <article class="artikel-list-wrap" style="max-width: 800px; margin: 0 auto;">
+    <h1 class="detail-judul">{{ t.judul }}</h1>
+    <p class="meta" style="margin-bottom: 24px;">
+      Oleh {{ t.penulis or 'Admin' }} pada {{ t.tanggal.strftime('%d %B %Y') }}
+    </p>
+
+    {% if t.gambar %}
+      <img src="{{ foto_url(t.gambar) }}"
+           alt="Cover {{ t.judul }}"
+           style="width: 100%; max-height: 420px; object-fit: cover; border-radius: 12px; margin-bottom: 24px;">
+    {% endif %}
+
+    <div class="detail-isi">
+      {{ t.isi | replace('\n', '<br>') | safe }}
+    </div>
+
+    <div style="margin-top: 32px;">
+      <a href="{{ url_for('tutorial') }}" class="tombol tombol-garis">&larr; Kembali ke Daftar Tutorial</a>
+    </div>
+  </article>
+</div>
+{% endblock %}

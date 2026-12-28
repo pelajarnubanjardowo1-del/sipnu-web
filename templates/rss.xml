@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>PR IPNU IPPNU Desa Banjardowo</title>
+  <link>{{ url_for('beranda', _external=True) }}</link>
+  <description>Portal informasi resmi PR IPNU IPPNU Desa Banjardowo.</description>
+  <language>id-ID</language>
+  <lastBuildDate>{{ sekarang.strftime('%a, %d %b %Y %H:%M:%S +0700') }}</lastBuildDate>
+  <atom:link href="{{ url_for('rss', _external=True) }}" rel="self" type="application/rss+xml"/>
+  {% for b in berita %}
+  <item>
+    <title><![CDATA[{{ b.judul }}]]></title>
+    <link>{{ url_for('detail', id=b.id, _external=True) }}</link>
+    <guid>{{ url_for('detail', id=b.id, _external=True) }}</guid>
+    <pubDate>{{ b.waktu.strftime('%a, %d %b %Y %H:%M:%S +0700') }}</pubDate>
+    <description><![CDATA[{{ b.ringkas }}]]></description>
+  </item>
+  {% endfor %}
+</channel>
+</rss>

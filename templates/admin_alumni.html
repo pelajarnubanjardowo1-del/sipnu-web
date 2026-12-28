@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Kelola Alumni{% endblock %}
+
+{% block isi %}
+<div class="admin">
+  <div class="admin-kepala">
+    <div>
+      <h1>Kelola Data Alumni</h1>
+      <p class="bantuan">Total: {{ daftar_alumni|length }} alumni</p>
+    </div>
+    <div class="aksi">
+      <a href="{{ url_for('admin_alumni_tambah') }}" class="tombol">+ Tambah Alumni</a>
+      <a href="{{ url_for('alumni') }}" class="tombol tombol-garis">Lihat Halaman Publik</a>
+      <a href="{{ url_for('admin') }}" class="tombol tombol-garis">Kelola Berita</a>
+      {% include "_tombol_keluar.html" %}
+    </div>
+  </div>
+
+  <div class="kotak-form" style="max-width: 100%; padding: 0; overflow-x: auto; margin-top: 24px;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+      <thead>
+        <tr style="background: var(--bg-2); border-bottom: 2px solid var(--line-2);">
+          <th style="padding: 16px;">Nama / Asal</th>
+          <th style="padding: 16px;">Periode / Tahun</th>
+          <th style="padding: 16px;">No HP</th>
+          <th style="padding: 16px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in daftar_alumni %}
+        <tr style="border-bottom: 1px solid var(--line);">
+          <td style="padding: 16px;">
+            <strong>{{ a.nama }}</strong><br><span class="meta">{{ a.asal }}</span>
+          </td>
+          <td style="padding: 16px;">
+            {{ a.periode }} {% if a.tahun %}({{ a.tahun }}){% endif %}
+          </td>
+          <td style="padding: 16px;">{{ a.no_hp }}</td>
+          <td style="padding: 16px;">
+            <form method="post" action="{{ url_for('admin_alumni_hapus', id=a.id) }}" onsubmit="return confirm('Hapus alumni ini?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="tombol tombol-garis tombol-bahaya" style="padding: 6px 12px; font-size: 0.75rem;">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

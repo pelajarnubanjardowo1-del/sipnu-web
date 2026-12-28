@@ -1,0 +1,54 @@
+﻿{% extends "base.html" %}
+{% block title %}Edit Visi & Misi{% endblock %}
+
+{% block isi %}
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="flex items-center justify-between pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Edit Visi & Misi</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">Perbarui pedoman gerak dan arah perjuangan organisasi.</p>
+            </div>
+            <a href="{{ url_for('visi_misi') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 transition-colors">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+            </a>
+        </div>
+
+        <form action="{{ url_for('admin_visi_misi_edit') }}" method="POST" class="space-y-6">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <!-- Visi -->
+            <div class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-6 shadow-xs">
+                <label class="block text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                    ☀️ Visi
+                </label>
+                <textarea name="visi" rows="4" required placeholder="Tuliskan visi organisasi..."
+                    class="w-full px-4 py-3 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright resize-y">{{ vm.visi }}</textarea>
+            </div>
+
+            <!-- Misi -->
+            <div class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-6 shadow-xs">
+                <label class="block text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                    🚀 Misi
+                </label>
+                <textarea name="misi" rows="8" required placeholder="Tuliskan poin misi (pisahkan dengan enter)..."
+                    class="w-full px-4 py-3 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright resize-y">{{ vm.misi }}</textarea>
+                <p class="text-xs text-slate-500 mt-2">*Tekan Enter (baris baru) untuk memisahkan setiap poin misi.</p>
+            </div>
+
+            <div class="pt-2">
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+                    <i data-lucide="save" class="w-4 h-4"></i> Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+</script>
+{% endblock %}

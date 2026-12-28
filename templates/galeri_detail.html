@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ album.judul }}{% endblock %}
+
+{% block isi %}
+<div class="beranda">
+  <!-- Breadcrumb -->
+  <div class="breadcrumb reveal-item" style="margin-bottom: 24px;">
+    <a href="{{ url_for('beranda') }}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+      Beranda
+    </a>
+    <span class="pemisah">&gt;</span>
+    <a href="{{ url_for('foto') }}">Galeri</a>
+    <span class="pemisah">&gt;</span>
+    <span class="aktif">{{ album.judul }}</span>
+  </div>
+
+  <header class="profil-kepala reveal-item">
+    <ul class="tags"><li>Album Galeri</li></ul>
+    <h1>{{ album.judul }}</h1>
+    <p class="meta">{{ album.fotos|length }} Foto &bull; {{ album.tanggal.strftime('%d %B %Y') }}</p>
+    {% if album.deskripsi %}
+      <p style="margin-top: 12px; color: var(--muted);">{{ album.deskripsi }}</p>
+    {% endif %}
+  </header>
+
+  <!-- Grid Foto Album -->
+  <div class="galeri-grid reveal-item">
+    {% for foto in album.fotos %}
+    <a href="{{ foto_url(foto.file_foto) }}" target="_blank" class="galeri-card">
+      <img src="{{ foto_url(foto.file_foto) }}" alt="{{ foto.judul }}" loading="lazy">
+      <div class="galeri-overlay"></div>
+      <span class="galeri-teks">{{ foto.judul }}</span>
+    </a>
+    {% else %}
+    <div class="kosong-besar kotak-besar" style="grid-column: 1 / -1; padding: 40px;">
+      <p>Belum ada foto di album ini.</p>
+    </div>
+    {% endfor %}
+  </div>
+  
+  <div style="margin-top: 32px; text-align: center;">
+    <a href="{{ url_for('foto') }}" class="tombol tombol-garis">&larr; Kembali ke Semua Album</a>
+  </div>
+</div>
+{% endblock %}

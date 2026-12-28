@@ -1,0 +1,32 @@
+﻿services:
+  - type: web
+    name: sipnu
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt && npm install && npm run build:css
+    startCommand: gunicorn -c gunicorn.conf.py app:app
+    healthCheckPath: /
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: FLASK_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: RATELIMIT_STORAGE_URI
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        value: noreply@banjardowo.id

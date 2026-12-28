@@ -1,0 +1,279 @@
+﻿{% extends "base.html" %}
+{% set d = dokumen|default(none) %}
+{% block title %}{{ 'Edit Dokumen' if d else 'Tambah Dokumen' }}{% endblock %}
+
+{% block isi %}
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+  @keyframes dropzonePop {
+    0% { transform: scale(1); }
+    40% { transform: scale(0.985); }
+    100% { transform: scale(1); }
+  }
+  .dz-pop { animation: dropzonePop 0.25s ease; }
+
+  @keyframes cardSlideIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .pdf-card-enter {
+    animation: cardSlideIn 0.25s cubic-bezier(.2,.7,.2,1);
+  }
+  .pdf-card-leave {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+</style>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {{ 'Edit Dokumen' if d else 'Tambah Dokumen' }}
+                </h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    {{ 'Perbarui judul, deskripsi, atau ganti berkas PDF administrasi.' if d else 'Unggah berkas PDF administrasi organisasi.' }}
+                </p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+                <a href="{{ url_for('administrasi') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Batal
+                </a>
+                <button type="submit" form="dokumen-form" class="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+                    <i data-lucide="save" class="w-4 h-4"></i> {{ 'Simpan Perubahan' if d else 'Simpan' }}
+                </button>
+            </div>
+        </div>
+
+        <form id="dokumen-form"
+              action="{{ url_for('admin_administrasi_ubah', id=d.id) if d else url_for('admin_administrasi_tambah') }}"
+              method="POST" enctype="multipart/form-data"
+              class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-6 sm:p-8 shadow-xs space-y-6">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                    Judul Dokumen <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" name="judul" required
+                       value="{{ d.judul if d else '' }}"
+                       placeholder="Contoh: SK Kepengurusan 2024-2026"
+                       class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                    Deskripsi Singkat (Opsional)
+                </label>
+                <textarea name="deskripsi" rows="3"
+                          placeholder="Keterangan singkat mengenai isi dokumen..."
+                          class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright resize-y">{{ d.deskripsi if d and d.deskripsi else '' }}</textarea>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                    File PDF {% if not d %}<span class="text-rose-500">*</span>{% endif %}
+                </label>
+
+                {% if d and d.file_pdf %}
+                <div class="mb-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300">
+                    PDF saat ini: <code class="font-mono">{{ d.file_pdf }}</code>. Biarkan kosong jika tidak ingin mengganti berkas.
+                </div>
+                {% endif %}
+
+                <!-- DROPZONE -->
+                <div id="pdf-dropzone"
+                     tabindex="0"
+                     role="button"
+                     aria-label="Pilih atau seret file PDF ke sini"
+                     onclick="document.getElementById('pdf-input').click()"
+                     ondragover="event.preventDefault(); setDrag(true);"
+                     ondragleave="setDrag(false);"
+                     ondrop="handleDrop(event)"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){ event.preventDefault(); document.getElementById('pdf-input').click(); }"
+                     class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-ipnu-bright hover:bg-emerald-500/5 dark:hover:bg-emerald-500/10 bg-slate-50 dark:bg-ipnu-input/60 rounded-xl p-7 text-center transition-all duration-200 cursor-pointer group focus:outline-none focus:border-ipnu-bright">
+
+                    <input type="file" id="pdf-input" name="file_pdf" class="hidden"
+                           accept=".pdf,application/pdf"
+                           {% if not (d and d.file_pdf) %}required{% endif %}
+                           onchange="handlePdfSelect(event)">
+
+                    <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto mb-3 transition-transform duration-200 group-hover:scale-110 group-hover:-translate-y-0.5">
+                        <i data-lucide="file-up" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
+                        <span class="text-emerald-600 dark:text-ipnu-bright font-semibold underline">Klik untuk memilih PDF</span> atau seret &amp; lepas di sini
+                    </p>
+                    <p class="text-xs text-slate-500 mt-1.5">
+                        Format: <span class="font-mono text-slate-700 dark:text-slate-300">.PDF</span>
+                        &bull; Maksimal <span class="font-mono text-slate-700 dark:text-slate-300">20 MB</span>
+                    </p>
+                </div>
+
+                <p class="text-xs text-slate-500 mt-2">Pastikan format file adalah .pdf</p>
+
+                <!-- KARTU PRATINJAU FILE BARU -->
+                <div id="pdf-file-card" class="hidden mt-4">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-ipnu-input border border-emerald-500/40 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/30 flex flex-col items-center justify-center shrink-0 text-rose-500">
+                                <i data-lucide="file-text" class="w-5 h-5"></i>
+                                <span class="text-[9px] font-mono font-extrabold mt-0.5">PDF</span>
+                            </div>
+                            <div class="min-w-0">
+                                <p id="pdf-filename" class="text-sm font-semibold text-slate-900 dark:text-white truncate">dokumen.pdf</p>
+                                <p id="pdf-filesize" class="text-xs font-mono font-semibold text-emerald-600 dark:text-ipnu-bright mt-1">0.0 MB</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="gantiPdf()"
+                                    class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-ipnu-border text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                Ganti
+                            </button>
+                            <button type="button" onclick="removePdf()" title="Batalkan pilihan"
+                                    class="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="pdf-error" class="hidden mt-2 text-xs font-medium text-rose-500"></p>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    });
+
+    const MAX_PDF_MB = 20;
+
+    function setDrag(active) {
+        const dz = document.getElementById('pdf-dropzone');
+        if (!dz) return;
+        if (active) {
+            dz.classList.add('border-ipnu-bright', 'bg-emerald-500/10', 'scale-[1.01]');
+            dz.classList.remove('border-slate-300', 'dark:border-slate-700');
+        } else {
+            dz.classList.remove('border-ipnu-bright', 'bg-emerald-500/10', 'scale-[1.01]');
+            dz.classList.add('border-slate-300', 'dark:border-slate-700');
+        }
+    }
+
+    function handleDrop(event) {
+        event.preventDefault();
+        setDrag(false);
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || !files.length) return;
+
+        const file = files[0];
+        if (!file.name.toLowerCase().endsWith('.pdf')) {
+            tampilkanError('Format file harus .pdf');
+            return;
+        }
+        if (file.size > MAX_PDF_MB * 1024 * 1024) {
+            tampilkanError(`Ukuran PDF maksimal ${MAX_PDF_MB} MB`);
+            return;
+        }
+
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        const input = document.getElementById('pdf-input');
+        input.files = dt.files;
+        tampilkanPreview(file);
+    }
+
+    function handlePdfSelect(event) {
+        const input = event.target;
+        const file = input.files && input.files[0];
+
+        if (!file) {
+            sembunyikanPreview();
+            return;
+        }
+
+        if (!file.name.toLowerCase().endsWith('.pdf')) {
+            tampilkanError('Format file harus .pdf');
+            input.value = '';
+            sembunyikanPreview();
+            return;
+        }
+        if (file.size > MAX_PDF_MB * 1024 * 1024) {
+            tampilkanError(`Ukuran PDF maksimal ${MAX_PDF_MB} MB`);
+            input.value = '';
+            sembunyikanPreview();
+            return;
+        }
+
+        tampilkanPreview(file);
+
+        // efek klik pop pada dropzone
+        const dz = document.getElementById('pdf-dropzone');
+        if (dz) {
+            dz.classList.remove('dz-pop');
+            void dz.offsetWidth;
+            dz.classList.add('dz-pop');
+        }
+    }
+
+    function tampilkanPreview(file) {
+        tampilkanError('');
+        document.getElementById('pdf-filename').textContent = file.name;
+        document.getElementById('pdf-filesize').textContent =
+            (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+        const card = document.getElementById('pdf-file-card');
+        card.classList.remove('hidden', 'pdf-card-leave');
+        card.classList.remove('pdf-card-enter');
+        void card.offsetWidth;
+        card.classList.add('pdf-card-enter');
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function sembunyikanPreview() {
+        const card = document.getElementById('pdf-file-card');
+        if (!card || card.classList.contains('hidden')) return;
+
+        card.classList.add('pdf-card-leave');
+        setTimeout(() => {
+            card.classList.add('hidden');
+            card.classList.remove('pdf-card-leave');
+        }, 200);
+    }
+
+    function removePdf() {
+        const input = document.getElementById('pdf-input');
+        input.value = '';
+        // Bila mode tambah (tidak ada PDF lama), kembalikan required
+        {% if not (d and d.file_pdf) %}
+        input.required = true;
+        {% endif %}
+        sembunyikanPreview();
+        tampilkanError('');
+    }
+
+    function gantiPdf() {
+        document.getElementById('pdf-input').click();
+    }
+
+    function tampilkanError(msg) {
+        const el = document.getElementById('pdf-error');
+        if (!el) return;
+        if (!msg) {
+            el.classList.add('hidden');
+            el.textContent = '';
+            return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+    }
+</script>
+{% endblock %}

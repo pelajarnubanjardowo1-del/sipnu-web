@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Tutorial{% endblock %}
+{% block deskripsi %}Kumpulan tutorial dan panduan praktis PR IPNU IPPNU Desa Banjardowo.{% endblock %}
+
+{% block isi %}
+<div class="halaman-wrap tutorial-page">
+
+  <!-- ================= HEADER ================= -->
+  <header class="tutorial-hero reveal-item">
+    <div class="tutorial-hero-kiri">
+      <span class="tutorial-eyebrow">Panduan &amp; Tutorial</span>
+      <h1 class="tutorial-judul">Tutorial &amp; Panduan</h1>
+      <p class="tutorial-sub">
+        Kumpulan panduan praktis, langkah teknis, dan materi pembelajaran
+        untuk mendukung kegiatan serta kaderisasi PR IPNU IPPNU Desa Banjardowo.
+      </p>
+
+      <div class="tutorial-stat-row">
+        <span class="tutorial-stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          {{ daftar_tutorial|length }} Tutorial
+        </span>
+        <span class="tutorial-stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Panduan Praktis
+        </span>
+        <span class="tutorial-stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          Akses Publik
+        </span>
+      </div>
+    </div>
+
+    {% if pengguna and pengguna.adalah_admin %}
+    <div class="tutorial-hero-aksi">
+      <a href="{{ url_for('admin_tutorial_tambah') }}" class="tombol">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Tambah Tutorial
+      </a>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if daftar_tutorial %}
+
+  <!-- ================= TOOLBAR PENCARIAN ================= -->
+  <div class="tutorial-toolbar reveal-item">
+    <div class="tutorial-toolbar-label">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      </svg>
+      <span>Daftar Panduan</span>
+    </div>
+    <div class="tutorial-cari-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input type="search" id="tutorial-cari" placeholder="Cari judul atau penulis tutorial…" aria-label="Cari tutorial">
+    </div>
+  </div>
+
+  <!-- ================= GRID TUTORIAL ================= -->
+  <div class="tutorial-grid reveal-item" id="tutorial-grid">
+    {% for t in daftar_tutorial %}
+    <article class="tutorial-card"
+             data-search="{{ (t.judul ~ ' ' ~ (t.penulis or '') ~ ' ' ~ (t.isi|striptags))|lower }}">
+      <a href="{{ url_for('detail_tutorial', id=t.id) }}" class="tutorial-cover">
+        {% if t.gambar %}
+          <img src="{{ foto_url(t.gambar) }}" alt="{{ t.judul }}" loading="lazy">
+        {% else %}
+          <div class="tutorial-cover-ph" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+            <span>Panduan</span>
+          </div>
+        {% endif %}
+        <span class="tutorial-badge">TUTORIAL</span>
+      </a>
+
+      <div class="tutorial-body">
+        <div class="tutorial-meta">
+          <span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            {{ t.tanggal.strftime('%d %b %Y') }}
+          </span>
+          <span class="tutorial-meta-sep" aria-hidden="true">&bull;</span>
+          <span>{{ t.penulis or 'Admin' }}</span>
+        </div>
+
+        <h2 class="tutorial-card-judul">
+          <a href="{{ url_for('detail_tutorial', id=t.id) }}">{{ t.judul }}</a>
+        </h2>
+
+        <p class="tutorial-card-ringkas">
+          {{ t.isi|striptags|truncate(130) }}
+        </p>
+
+        <a href="{{ url_for('detail_tutorial', id=t.id) }}" class="tutorial-baca">
+          Baca Tutorial
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+
+        {% if pengguna and pengguna.adalah_admin %}
+        <div style="display:flex; gap:8px; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line);">
+          <a href="{{ url_for('admin_tutorial_ubah', id=t.id) }}"
+             class="tombol tombol-garis"
+             style="flex:1; padding:6px 10px; font-size:0.75rem; justify-content:center;">
+            Edit
+          </a>
+          <form method="post" action="{{ url_for('admin_tutorial_hapus', id=t.id) }}"
+                onsubmit="return confirm('Hapus tutorial ini?')"
+                style="flex:1; margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit"
+                    class="tombol tombol-garis tombol-bahaya"
+                    style="width:100%; padding:6px 10px; font-size:0.75rem; justify-content:center;">
+              Hapus
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="tutorial-tidak-ada" id="tutorial-tidak-ada" hidden>
+    <h3>Tidak ada tutorial yang cocok</h3>
+    <p>Coba gunakan kata kunci lain untuk mencari panduan.</p>
+  </div>
+
+  {% else %}
+
+  <div class="tutorial-kosong reveal-item">
+    <div class="tutorial-kosong-ikon" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+      </svg>
+    </div>
+    <h3>Belum ada tutorial</h3>
+    <p>Panduan dan langkah-langkah praktis yang ditulis pengurus akan tampil di halaman ini.</p>
+    <div class="tutorial-kosong-aksi">
+      {% if pengguna and pengguna.adalah_admin %}
+        <a href="{{ url_for('admin_tutorial_tambah') }}" class="tombol">Tambah Tutorial Pertama</a>
+      {% else %}
+        <a href="{{ url_for('artikel') }}" class="tombol">Baca Artikel</a>
+        <a href="{{ url_for('kategori') }}" class="tombol tombol-garis">Jelajahi Kategori</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% endif %}
+
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('tutorial-cari');
+    const grid = document.getElementById('tutorial-grid');
+    const empty = document.getElementById('tutorial-tidak-ada');
+    if (!input || !grid) return;
+
+    const cards = Array.from(grid.querySelectorAll('.tutorial-card'));
+
+    input.addEventListener('input', function () {
+      const q = this.value.trim().toLowerCase();
+      let tampil = 0;
+
+      cards.forEach(card => {
+        const teks = card.dataset.search || '';
+        const cocok = !q || teks.includes(q);
+        card.style.display = cocok ? '' : 'none';
+        if (cocok) tampil++;
+      });
+
+      if (empty) empty.hidden = tampil > 0;
+      grid.style.display = tampil > 0 ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

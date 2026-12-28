@@ -1,0 +1,84 @@
+﻿{% extends "base.html" %}
+{% set a = alumni|default(none) %}
+{% block title %}{{ 'Edit Data Alumni' if a else 'Tambah Data Alumni' }}{% endblock %}
+
+{% block isi %}
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {{ 'Edit Data Alumni' if a else 'Tambah Data Alumni' }}
+                </h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    {{ 'Perbarui data alumni yang sudah tersimpan.' if a else 'Masukkan data kader atau pengurus yang telah menyelesaikan masa khidmah.' }}
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <a href="{{ url_for('alumni') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Batal
+                </a>
+                <button type="submit" form="alumni-form" class="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+                    <i data-lucide="save" class="w-4 h-4"></i> {{ 'Simpan Perubahan' if a else 'Simpan Data' }}
+                </button>
+            </div>
+        </div>
+
+        <form id="alumni-form"
+              action="{{ url_for('admin_alumni_ubah', id=a.id) if a else url_for('admin_alumni_tambah') }}"
+              method="POST"
+              class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-6 sm:p-8 shadow-xs space-y-6">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Nama Lengkap <span class="text-rose-500">*</span></label>
+                <input type="text" name="nama" required
+                       value="{{ a.nama if a else '' }}"
+                       placeholder="Contoh: M. Fahri Ramadhan"
+                       class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Asal (Desa/Sekolah)</label>
+                <input type="text" name="asal"
+                       value="{{ a.asal if a else '' }}"
+                       placeholder="Contoh: Desa Banjardowo"
+                       class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Nomor HP / WhatsApp</label>
+                <input type="tel" name="no_hp"
+                       value="{{ a.no_hp if a else '' }}"
+                       placeholder="Contoh: 081234567890"
+                       class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Periode Kepengurusan <span class="text-rose-500">*</span></label>
+                    <input type="text" name="periode" required
+                           value="{{ a.periode if a else '' }}"
+                           placeholder="Contoh: 2020-2022"
+                           class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Tahun Lulus / Selesai</label>
+                    <input type="text" name="tahun"
+                           value="{{ a.tahun if a else '' }}"
+                           placeholder="Contoh: 2022"
+                           class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright transition-all">
+                </div>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+</script>
+{% endblock %}

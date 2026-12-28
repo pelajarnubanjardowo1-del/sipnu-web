@@ -1,0 +1,22 @@
+{# Partial paginasi — butuh: page, total_pages #}
+{% if total_pages and total_pages > 1 %}
+<nav class="paginasi" aria-label="Navigasi halaman">
+  {% if page > 1 %}
+    <a class="tombol tombol-garis"
+       href="{{ request.path }}?{{ request.args.to_dict() | combine({'page': page - 1}) | urlencode }}"
+       rel="prev">&larr; Sebelumnya</a>
+  {% else %}
+    <span class="tombol tombol-garis" aria-disabled="true">&larr; Sebelumnya</span>
+  {% endif %}
+
+  <span class="paginasi-info">Halaman {{ page }} dari {{ total_pages }}</span>
+
+  {% if page < total_pages %}
+    <a class="tombol tombol-garis"
+       href="{{ request.path }}?{{ request.args.to_dict() | combine({'page': page + 1}) | urlencode }}"
+       rel="next">Berikutnya &rarr;</a>
+  {% else %}
+    <span class="tombol tombol-garis" aria-disabled="true">Berikutnya &rarr;</span>
+  {% endif %}
+</nav>
+{% endif %}

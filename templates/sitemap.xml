@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  {% for h in halaman %}
+  <url>
+    <loc>{{ url_for(h, _external=True) }}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  {% endfor %}
+  {% for b in berita %}
+  <url>
+    <loc>{{ url_for('detail', id=b.id, _external=True) }}</loc>
+    <lastmod>{{ b.waktu.strftime('%Y-%m-%d') }}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  {% endfor %}
+  {% for b in buku %}
+  <url>
+    <loc>{{ url_for('detail_buku', id=b.id, _external=True) }}</loc>
+    <lastmod>{{ b.dibuat.strftime('%Y-%m-%d') }}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  {% endfor %}
+  {% for t in tutorial %}
+  <url>
+    <loc>{{ url_for('detail_tutorial', id=t.id, _external=True) }}</loc>
+    <lastmod>{{ t.tanggal.strftime('%Y-%m-%d') }}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  {% endfor %}
+</urlset>

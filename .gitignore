@@ -1,0 +1,76 @@
+﻿@'
+# ==========================================
+# Python
+# ==========================================
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# ==========================================
+# Environment & Credentials (RAHASIA)
+# ==========================================
+.env
+.env.*
+!.env.example
+kredensial.json
+*.pem
+*.key
+
+# ==========================================
+# Database (lokal)
+# ==========================================
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# ==========================================
+# Upload user
+# ==========================================
+static/uploads/*
+!static/uploads/.gitkeep
+
+# ==========================================
+# Node & Tailwind
+# ==========================================
+node_modules/
+
+# ==========================================
+# Backup & temp
+# ==========================================
+*.bak
+*.bak.*
+*.bak_*
+_backup_*/
+*.orig
+*.tmp
+*.swp
+*.swo
+*~
+
+# ==========================================
+# OS / Editor
+# ==========================================
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# ==========================================
+# Log & Cache
+# ==========================================
+*.log
+.cache/
+'@ | Set-Content -Path .gitignore -Encoding UTF8
+.env
+.env.*
+!.env.example
+kredensial.json
+node_modules/
+instance/
+*.bak*

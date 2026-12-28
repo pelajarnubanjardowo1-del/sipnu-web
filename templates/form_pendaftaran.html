@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Pendaftaran Anggota & Pengurus{% endblock %}
+{% block deskripsi %}Formulir pendaftaran anggota dan pengurus PR IPNU IPPNU Desa Banjardowo.{% endblock %}
+
+{% block isi %}
+<div class="beranda">
+  <div class="kotak-form kecil reveal-item" style="max-width: 640px;">
+    <div style="text-align:center; margin-bottom: 8px;">
+      <ul class="tags" style="justify-content:center;">
+        <li>Pendaftaran</li>
+      </ul>
+      <h1 style="font-family: var(--font-judul); font-size: clamp(1.5rem, 3vw, 2rem); margin: 10px 0 6px;">
+        Gabung PR IPNU IPPNU Banjardowo
+      </h1>
+      <p class="meta" style="max-width: 48ch; margin-inline: auto;">
+        Isi data di bawah untuk mendaftar sebagai anggota/kader. Pengurus akan menghubungi Anda melalui WhatsApp.
+      </p>
+    </div>
+
+    <form method="post" action="{{ url_for('pendaftaran') }}" class="kolom-form" style="display:flex; flex-direction:column; gap:16px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label class="medan">
+        <span>Nama Lengkap <small>(wajib)</small></span>
+        <input type="text" name="nama_lengkap" required maxlength="80"
+               value="{{ data.get('nama_lengkap', '') if data else '' }}"
+               placeholder="Contoh: M. Fahri Ramadhan">
+      </label>
+
+      <label class="medan">
+        <span>Nomor WhatsApp <small>(wajib)</small></span>
+        <input type="tel" name="nomor_wa" required maxlength="25"
+               value="{{ data.get('nomor_wa', '') if data else '' }}"
+               placeholder="Contoh: 081234567890">
+      </label>
+
+      <label class="medan">
+        <span>Asal Dusun / Desa <small>(wajib)</small></span>
+        <input type="text" name="dusun" required maxlength="100"
+               value="{{ data.get('dusun', '') if data else '' }}"
+               placeholder="Contoh: Dusun Krajan, Banjardowo">
+      </label>
+
+      <label class="medan">
+        <span>Umur <small>(tahun, wajib)</small></span>
+        <input type="number" name="umur" required min="10" max="40"
+               value="{{ data.get('umur', '') if data else '' }}"
+               placeholder="Contoh: 16">
+      </label>
+
+      <button class="tombol blok" type="submit" style="justify-content:center;">
+        Kirim Pendaftaran
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

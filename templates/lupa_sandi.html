@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Lupa Kata Sandi{% endblock %}
+
+{% block isi %}
+<div class="masuk">
+  <aside class="masuk-panel">
+    <p class="masuk-merek">SIPNU</p>
+    <div>
+      <h2>Atur ulang akses akun Anda.</h2>
+      <p>Masukkan email yang terdaftar untuk menerima tautan atur ulang kata sandi.</p>
+    </div>
+  </aside>
+
+  <section class="masuk-form">
+    <form method="post" action="{{ url_for('lupa_sandi') }}" class="kolom-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div>
+        <h1>Lupa Kata Sandi</h1>
+        <p class="bantuan">Kami akan mengirim tautan ke email Anda jika terdaftar.</p>
+      </div>
+
+      <label class="medan">
+        <span>Alamat Email</span>
+        <input type="email" name="email" value="{{ data.email or '' }}" autocomplete="email" required autofocus placeholder="contoh@email.com">
+      </label>
+
+      <button class="tombol blok" type="submit">Kirim Tautan Reset</button>
+      
+      <p class="alih">
+        Ingat kata sandi Anda? <a href="{{ url_for('login') }}">Kembali ke halaman masuk</a>
+      </p>
+    </form>
+  </section>
+</div>
+{% endblock %}  

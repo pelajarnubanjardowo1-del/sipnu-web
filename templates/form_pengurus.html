@@ -1,0 +1,167 @@
+﻿{% extends "base.html" %}
+{% set p = pengurus|default(none) %}
+{% block title %}{{ 'Edit Pengurus' if p else 'Tambah Pengurus' }}{% endblock %}
+
+{% block isi %}
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div class="flex items-center justify-between pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {{ 'Edit Data Pengurus' if p else 'Tambah Pengurus Baru' }}
+                </h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    {{ 'Perbarui data diri, jabatan, atau foto profil pengurus.' if p else 'Lengkapi data diri, jabatan, dan foto profil.' }}
+                </p>
+            </div>
+            <a href="{{ url_for('susunan') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 transition-colors">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+            </a>
+        </div>
+
+        <form id="pengurus-form"
+              action="{{ url_for('admin_pengurus_ubah', id=p.id) if p else url_for('admin_pengurus_tambah') }}"
+              method="POST" enctype="multipart/form-data"
+              class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- KIRI: Data Teks -->
+            <div class="md:col-span-8 bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-6 space-y-5 shadow-xs">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
+                    <input type="text" name="nama" required
+                           value="{{ p.nama if p else '' }}"
+                           placeholder="Contoh: M. Fahri Ramadhan"
+                           class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Organisasi <span class="text-rose-500">*</span></label>
+                    <select name="organisasi" required
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright">
+                        <option value="IPNU" {% if not p or p.organisasi == 'IPNU' %}selected{% endif %}>IPNU (Pelajar Putra)</option>
+                        <option value="IPPNU" {% if p and p.organisasi == 'IPPNU' %}selected{% endif %}>IPPNU (Pelajar Putri)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Pilih Jabatan Spesifik <span class="text-rose-500">*</span></label>
+                    <select id="jabatan-select" name="jabatan" required
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright">
+                        <optgroup label="Badan Pengurus Harian (BPH)">
+                            <option value="Ketua" data-tipe="BPH" {% if p and p.jabatan == 'Ketua' %}selected{% endif %}>Ketua</option>
+                            <option value="Wakil Ketua" data-tipe="BPH" {% if p and p.jabatan == 'Wakil Ketua' %}selected{% endif %}>Wakil Ketua</option>
+                            <option value="Sekretaris" data-tipe="BPH" {% if p and p.jabatan == 'Sekretaris' %}selected{% endif %}>Sekretaris</option>
+                            <option value="Bendahara" data-tipe="BPH" {% if p and p.jabatan == 'Bendahara' %}selected{% endif %}>Bendahara</option>
+                        </optgroup>
+                        <optgroup label="Departemen">
+                            <option value="Koor. Departemen Organisasi" data-tipe="Departemen Organisasi" {% if p and p.jabatan == 'Koor. Departemen Organisasi' %}selected{% endif %}>Koor. Organisasi</option>
+                            <option value="Anggota Departemen Organisasi" data-tipe="Departemen Organisasi" {% if p and p.jabatan == 'Anggota Departemen Organisasi' %}selected{% endif %}>Anggota Organisasi</option>
+                            <option value="Koor. Departemen Kaderisasi" data-tipe="Departemen Kaderisasi" {% if p and p.jabatan == 'Koor. Departemen Kaderisasi' %}selected{% endif %}>Koor. Kaderisasi</option>
+                            <option value="Anggota Departemen Kaderisasi" data-tipe="Departemen Kaderisasi" {% if p and p.jabatan == 'Anggota Departemen Kaderisasi' %}selected{% endif %}>Anggota Kaderisasi</option>
+                            <option value="Koor. Departemen Dakwah" data-tipe="Departemen Dakwah" {% if p and p.jabatan == 'Koor. Departemen Dakwah' %}selected{% endif %}>Koor. Dakwah</option>
+                            <option value="Anggota Departemen Dakwah" data-tipe="Departemen Dakwah" {% if p and p.jabatan == 'Anggota Departemen Dakwah' %}selected{% endif %}>Anggota Dakwah</option>
+                            <option value="Koor. Departemen OSB" data-tipe="Departemen OSB" {% if p and p.jabatan == 'Koor. Departemen OSB' %}selected{% endif %}>Koor. OSB</option>
+                            <option value="Anggota Departemen OSB" data-tipe="Departemen OSB" {% if p and p.jabatan == 'Anggota Departemen OSB' %}selected{% endif %}>Anggota OSB</option>
+                        </optgroup>
+                        <optgroup label="Lembaga">
+                            <option value="Koor. Lembaga Pers" data-tipe="Lembaga Pers" {% if p and p.jabatan == 'Koor. Lembaga Pers' %}selected{% endif %}>Koor. Pers</option>
+                            <option value="Anggota Lembaga Pers" data-tipe="Lembaga Pers" {% if p and p.jabatan == 'Anggota Lembaga Pers' %}selected{% endif %}>Anggota Pers</option>
+                        </optgroup>
+                        {% if p and p.jabatan not in [
+                            'Ketua', 'Wakil Ketua', 'Sekretaris', 'Bendahara',
+                            'Koor. Departemen Organisasi', 'Anggota Departemen Organisasi',
+                            'Koor. Departemen Kaderisasi', 'Anggota Departemen Kaderisasi',
+                            'Koor. Departemen Dakwah', 'Anggota Departemen Dakwah',
+                            'Koor. Departemen OSB', 'Anggota Departemen OSB',
+                            'Koor. Lembaga Pers', 'Anggota Lembaga Pers'
+                        ] %}
+                        <option value="{{ p.jabatan }}" data-tipe="{{ p.tipe }}" selected>{{ p.jabatan }} (Lama)</option>
+                        {% endif %}
+                    </select>
+                </div>
+
+                <!-- Hidden input untuk 'tipe' diisi otomatis oleh JS -->
+                <input type="hidden" name="tipe" id="tipe-hidden" value="{{ p.tipe if p else 'BPH' }}">
+
+                <div class="pt-4 border-t border-slate-200 dark:border-ipnu-border">
+                    <button type="submit"
+                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        {{ 'Simpan Perubahan' if p else 'Simpan Pengurus' }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- KANAN: Upload Foto -->
+            <div class="md:col-span-4 bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 space-y-4 shadow-xs">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="camera" class="w-4 h-4 text-ipnu-bright"></i> Foto Profil
+                </h3>
+
+                <div class="flex flex-col items-center gap-4">
+                    <div class="w-32 h-32 rounded-full bg-slate-100 dark:bg-ipnu-input border-4 border-slate-200 dark:border-ipnu-border overflow-hidden flex items-center justify-center relative shadow-md">
+                        <img id="foto-preview"
+                             src="{{ foto_url(p.foto) if p and p.foto else '' }}"
+                             class="{{ '' if p and p.foto else 'hidden' }} w-full h-full object-cover">
+                        <div id="foto-fallback" class="{{ 'hidden' if p and p.foto else '' }} text-center">
+                            <i data-lucide="user" class="w-10 h-10 text-slate-400 mx-auto"></i>
+                        </div>
+                    </div>
+
+                    <div class="w-full">
+                        <input type="file" id="foto-input" name="foto" class="hidden" accept="image/*" onchange="previewFoto(event)">
+                        <button type="button" onclick="document.getElementById('foto-input').click()"
+                                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-ipnu-bright bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-lg transition-colors">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            {{ 'Ganti Foto' if p and p.foto else 'Pilih Foto' }}
+                        </button>
+                        <p class="text-[10px] text-slate-500 text-center mt-2 leading-tight">
+                            Rasio 1:1 (Kotak). Format JPG/PNG.
+                            {% if p and p.foto %}<br>Biarkan kosong jika tidak ingin mengganti foto.{% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons();
+
+        const jabatanSelect = document.getElementById('jabatan-select');
+        const tipeHidden = document.getElementById('tipe-hidden');
+
+        function updateTipe() {
+            const opt = jabatanSelect.options[jabatanSelect.selectedIndex];
+            if (opt) {
+                const t = opt.getAttribute('data-tipe');
+                if (t) tipeHidden.value = t;
+            }
+        }
+
+        updateTipe();
+        jabatanSelect.addEventListener('change', updateTipe);
+    });
+
+    function previewFoto(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = document.getElementById('foto-preview');
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+                document.getElementById('foto-fallback').classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+</script>
+{% endblock %}

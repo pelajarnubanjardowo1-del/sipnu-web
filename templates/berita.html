@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}{{ b.judul }}{% endblock %}
+
+{% block isi %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "NewsArticle",
+  "headline": {{ b.judul | tojson }},
+  "datePublished": "{{ b.waktu.isoformat() }}",
+  "author": { "@type": "Person", "name": {{ b.penulis | tojson }} },
+  "image": [{{ (foto_url(b.foto) if b.foto else url_for('static', filename='img/og-default.jpg', _external=True)) | tojson }}],
+  "publisher": {
+    "@type": "Organization",
+    "name": "PR IPNU IPPNU Desa Banjardowo",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "{{ url_for('static', filename='img/ipnu.png', _external=True) }}"
+    }
+  }
+}
+</script>
+{% set bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'] %}
+
+<!-- PENGAMAN JINJA: Mencegah error jika backend belum mengirim data -->
+{% set rekomendasi = rekomendasi if rekomendasi is defined else [] %}
+{% set daftar_kategori = daftar_kategori if daftar_kategori is defined else [] %}
+{% set jumlah_kategori = jumlah_kategori if jumlah_kategori is defined else {} %}
+{% set terbaru = terbaru if terbaru is defined else [] %}
+{% set populer = populer if populer is defined else [] %}
+
+<div class="beranda">
+  <!-- Breadcrumb -->
+  <div class="breadcrumb reveal-item" style="margin-bottom: 24px;">
+    <a href="{{ url_for('beranda') }}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+      Beranda
+    </a>
+    <span class="pemisah">&gt;</span>
+    <a href="{{ url_for('artikel') }}">Artikel</a>
+    {% if b.kategori_list %}
+    <span class="pemisah">&gt;</span>
+    <span class="aktif kategori-breadcrumb">{{ b.kategori_list[0] }}</span>
+    {% endif %}
+  </div>
+
+  <div class="artikel-layout reveal-item">
+    <!-- KIRI: Konten Utama -->
+    <main class="artikel-list-wrap">
+      
+      <!-- Judul & Meta -->
+      <h1 class="detail-judul">{{ b.judul }}</h1>
+      <div class="detail-meta-info">
+        <span class="penulis"><strong>{{ b.penulis }}</strong></span>
+        <span class="dot">&bull;</span>
+        <span>{{ b.waktu.strftime('%d %B %Y') }}</span>
+      </div>
+
+      <!-- Foto Utama -->
+      {% if b.foto %}
+      <figure class="detail-figure">
+        <img class="detail-gambar" src="{{ foto_url(b.foto) }}" alt="Foto: {{ b.judul }}">
+      </figure>
+      {% endif %}
+
+      <!-- Isi Konten -->
+      <div class="detail-isi">
+        {{ b.deskripsi | safe }}
+      </div>
+
+      <!-- Tombol Share -->
+      <div class="share-section">
+        <span class="share-label">Bagikan:</span>
+        <a href="https://wa.me/?text={{ b.judul }}%20{{ request.url }}" target="_blank" rel="noopener" class="share-btn wa" title="WhatsApp">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+        </a>
+        <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.url }}" target="_blank" rel="noopener" class="share-btn fb" title="Facebook">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        </a>
+        <button type="button" class="share-btn copy" onclick="navigator.clipboard.writeText('{{ request.url }}'); this.innerHTML='✓ Tersalin'; setTimeout(() => this.innerHTML='<svg width=\'18\' height=\'18\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\'><path d=\'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\'/><path d=\'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\'/></svg>\'', 2000)" title="Salin Tautan">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </button>
+      </div>
+
+      <!-- Berita-berita Lainnya (Rekomendasi) -->
+      {% if rekomendasi %}
+      <section class="rekomendasi-section">
+        <h2 class="komentar-judul" style="border-bottom: none; margin-bottom: 16px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          Yang Mungkin Anda Suka
+        </h2>
+        <div class="artikel-grid" style="grid-template-columns: repeat(3, 1fr); gap: 16px;">
+          {% for r in rekomendasi %}
+          <article class="artikel-card">
+            <div class="artikel-img-wrap">
+              {% if r.foto %}
+                <img src="{{ foto_url(r.foto) }}" alt="{{ r.judul }}" loading="lazy">
+              {% else %}
+                <div class="ph ph-{{ loop.index0 % 5 }}"></div>
+              {% endif %}
+            </div>
+            <div class="artikel-body">
+              <h3 style="font-size: 0.9375rem;"><a href="{{ url_for('detail', id=r.id) }}">{{ r.judul }}</a></h3>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+    </main>
+
+    <!-- KANAN: Sidebar -->
+    <aside class="artikel-sidebar">
+      <!-- Widget Kategori -->
+      {% if daftar_kategori %}
+      <div class="sidebar-widget">
+        <h3 class="sidebar-title">Kategori</h3>
+        <ul class="sidebar-kategori">
+          {% for k in daftar_kategori %}
+          <li>
+            <a href="{{ url_for('artikel', kategori=k) }}" class="{{ 'aktif' if b.kategori_list and k in b.kategori_list else '' }}">
+               {{ k }}
+            </a>
+            <span class="sidebar-badge">{{ jumlah_kategori.get(k, 0) }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <!-- Widget Terbaru -->
+      {% if terbaru %}
+      <div class="sidebar-widget">
+        <h3 class="sidebar-title">Terbaru</h3>
+        <div class="sidebar-terbaru">
+          {% for t in terbaru %}
+          <a href="{{ url_for('detail', id=t.id) }}" class="sidebar-mini">
+            <div class="sidebar-mini-img">
+              {% if t.foto %}
+                <img src="{{ foto_url(t.foto) }}" alt="" loading="lazy">
+              {% else %}
+                <div class="ph ph-{{ loop.index0 % 5 }}"></div>
+              {% endif %}
+            </div>
+            <div class="sidebar-mini-text">
+              <h4>{{ t.judul }}</h4>
+              <p class="meta">{{ t.waktu.strftime('%d %b %Y') }}</p>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Widget Populer -->
+      {% if populer %}
+      <div class="sidebar-widget">
+        <h3 class="sidebar-title">Populer</h3>
+        <div class="sidebar-terbaru">
+          {% for p in populer %}
+          <a href="{{ url_for('detail', id=p.id) }}" class="sidebar-mini">
+            <div class="sidebar-mini-img">
+              {% if p.foto %}
+                <img src="{{ foto_url(p.foto) }}" alt="" loading="lazy">
+              {% else %}
+                <div class="ph ph-{{ loop.index0 % 5 }}"></div>
+              {% endif %}
+            </div>
+            <div class="sidebar-mini-text">
+              <h4>{{ p.judul }}</h4>
+              <p class="meta">{{ p.waktu.strftime('%d %b %Y') }}</p>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

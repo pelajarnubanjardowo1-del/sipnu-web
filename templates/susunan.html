@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block title %}Struktur & Program Kerja{% endblock %}
+
+{% block isi %}
+<div class="halaman-wrap susunan-page">
+
+  <!-- ================= HERO HEADER ================= -->
+  <header class="susunan-hero reveal-item">
+    <div class="susunan-hero-kiri">
+      <span class="susunan-eyebrow">Kepengurusan Organisasi</span>
+      <h1 class="susunan-judul">Struktur Pengurus &amp; Program Kerja</h1>
+      <p class="susunan-desc">
+        Susunan kepengurusan PR IPNU IPPNU Desa Banjardowo beserta program kerja
+        tiap departemen dan lembaga.
+      </p>
+      <div class="susunan-meta-row">
+        <span class="susunan-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Periode 2024 / 2026
+        </span>
+        <span class="susunan-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          {{ daftar_pengurus|length }} Pengurus
+        </span>
+        <span class="susunan-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          {{ daftar_proker|length }} Proker
+        </span>
+      </div>
+    </div>
+
+    {% if pengguna and pengguna.adalah_admin %}
+    <div class="susunan-hero-kanan" style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{{ url_for('admin_pengurus_tambah') }}" class="tombol">+ Tambah Pengurus</a>
+      <a href="{{ url_for('admin_proker_tambah') }}" class="tombol tombol-garis">+ Tambah Proker</a>
+    </div>
+    {% endif %}
+  </header>
+
+  <!-- ================= TAB SEGMENTED ================= -->
+  <div class="susunan-tabs-wrap reveal-item">
+    <div class="susunan-tabs" role="tablist" aria-label="Navigasi Susunan">
+      <button class="susunan-tab aktif" type="button" role="tab"
+              aria-selected="true" aria-controls="tab-struktur"
+              data-target="tab-struktur">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        Struktur Kepengurusan
+        <span class="susunan-tab-badge">{{ daftar_pengurus|length }}</span>
+      </button>
+
+      <button class="susunan-tab" type="button" role="tab"
+              aria-selected="false" aria-controls="tab-proker"
+              data-target="tab-proker">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 11l3 3L22 4"></path>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        Program Kerja
+        <span class="susunan-tab-badge">{{ daftar_proker|length }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= TAB 1: STRUKTUR ================= -->
+  <div id="tab-struktur" class="susunan-tab-panel aktif reveal-item" role="tabpanel">
+
+    <!-- ========== PANEL IPNU ========== -->
+    <section class="susunan-org susunan-org--ipnu">
+      <div class="susunan-org-head">
+        <div class="susunan-org-title-wrap">
+          <span class="susunan-org-dot" aria-hidden="true"></span>
+          <div>
+            <h2 class="susunan-org-title">IPNU</h2>
+            <p class="susunan-org-sub">Ikatan Pelajar Nahdlatul Ulama &middot; Putra</p>
+          </div>
+        </div>
+        <span class="susunan-org-count">
+          {{ daftar_pengurus|selectattr('organisasi', 'equalto', 'IPNU')|list|length }} orang
+        </span>
+      </div>
+
+      <div class="susunan-org-body">
+        <!-- BPH IPNU -->
+        <div class="susunan-block">
+          <h3 class="susunan-block-title">Badan Pengurus Harian</h3>
+          <div class="susunan-grid-bph">
+            {% for p in daftar_pengurus if p.organisasi == 'IPNU' and p.tipe == 'BPH' %}
+            <article class="susunan-card-bph">
+              {% if p.foto %}
+                <img class="susunan-avatar" src="{{ foto_url(p.foto) }}" alt="{{ p.nama }}" loading="lazy">
+              {% else %}
+                <div class="susunan-avatar susunan-avatar--text" aria-hidden="true">{{ p.nama[:1]|upper }}</div>
+              {% endif %}
+              <h4 class="susunan-nama">{{ p.nama }}</h4>
+              <p class="susunan-jabatan">{{ p.jabatan }}</p>
+              {% if pengguna and pengguna.adalah_admin %}
+              <div class="susunan-staff-aksi" style="border-top:0; padding-top:4px; justify-content:center;">
+                <a href="{{ url_for('admin_pengurus_ubah', id=p.id) }}"
+                  class="tombol tombol-garis" style="padding:4px 10px; font-size:0.7rem;">Edit</a>
+                <form method="post" action="{{ url_for('admin_pengurus_hapus', id=p.id) }}"
+                      onsubmit="return confirm('Hapus pengurus ini?')" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="tombol tombol-garis tombol-bahaya"
+                          style="padding:4px 10px; font-size:0.7rem;">Hapus</button>
+                </form>
+              </div>
+              {% endif %}
+            </article>
+            {% else %}
+            <div class="susunan-empty-inline">
+              Belum ada data BPH IPNU.
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Departemen & Lembaga IPNU -->
+        <div class="susunan-block">
+          <h3 class="susunan-block-title">Departemen &amp; Lembaga</h3>
+          <div class="susunan-grid-staff">
+            {% for p in daftar_pengurus if p.organisasi == 'IPNU' and p.tipe != 'BPH' %}
+            <article class="susunan-card-staff">
+              {% if p.foto %}
+                <img class="susunan-avatar-sm" src="{{ foto_url(p.foto) }}" alt="{{ p.nama }}" loading="lazy">
+              {% else %}
+                <div class="susunan-avatar-sm susunan-avatar--text" aria-hidden="true">{{ p.nama[:1]|upper }}</div>
+              {% endif %}
+              <div class="susunan-staff-info">
+                <h4 class="susunan-nama">{{ p.nama }}</h4>
+                <p class="susunan-jabatan">{{ p.jabatan }}</p>
+                <span class="susunan-badge">{{ p.tipe }}</span>
+              </div>
+              {% if pengguna and pengguna.adalah_admin %}
+              <div class="susunan-staff-aksi">
+                <a href="{{ url_for('admin_pengurus_ubah', id=p.id) }}"
+                  class="tombol tombol-garis" style="padding:4px 10px; font-size:0.7rem;">Edit</a>
+                <form method="post" action="{{ url_for('admin_pengurus_hapus', id=p.id) }}"
+                      onsubmit="return confirm('Hapus pengurus ini?')" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="tombol tombol-garis tombol-bahaya"
+                          style="padding:4px 10px; font-size:0.7rem;">Hapus</button>
+                </form>
+              </div>
+              {% endif %}
+            </article>
+            {% else %}
+            <div class="susunan-empty-inline">
+              Belum ada data Departemen &amp; Lembaga IPNU.
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== PANEL IPPNU ========== -->
+    <section class="susunan-org susunan-org--ippnu">
+      <div class="susunan-org-head">
+        <div class="susunan-org-title-wrap">
+          <span class="susunan-org-dot" aria-hidden="true"></span>
+          <div>
+            <h2 class="susunan-org-title">IPPNU</h2>
+            <p class="susunan-org-sub">Ikatan Pelajar Putri Nahdlatul Ulama &middot; Putri</p>
+          </div>
+        </div>
+        <span class="susunan-org-count">
+          {{ daftar_pengurus|selectattr('organisasi', 'equalto', 'IPPNU')|list|length }} orang
+        </span>
+      </div>
+
+      <div class="susunan-org-body">
+        <!-- BPH IPPNU -->
+        <div class="susunan-block">
+          <h3 class="susunan-block-title">Badan Pengurus Harian</h3>
+          <div class="susunan-grid-bph">
+            {% for p in daftar_pengurus if p.organisasi == 'IPPNU' and p.tipe == 'BPH' %}
+            <article class="susunan-card-bph">
+              {% if p.foto %}
+                <img class="susunan-avatar" src="{{ foto_url(p.foto) }}" alt="{{ p.nama }}" loading="lazy">
+              {% else %}
+                <div class="susunan-avatar susunan-avatar--text" aria-hidden="true">{{ p.nama[:1]|upper }}</div>
+              {% endif %}
+              <h4 class="susunan-nama">{{ p.nama }}</h4>
+              <p class="susunan-jabatan">{{ p.jabatan }}</p>
+              {% if pengguna and pengguna.adalah_admin %}
+              <div class="susunan-staff-aksi" style="border-top:0; padding-top:4px; justify-content:center;">
+                <a href="{{ url_for('admin_pengurus_ubah', id=p.id) }}"
+                  class="tombol tombol-garis" style="padding:4px 10px; font-size:0.7rem;">Edit</a>
+                <form method="post" action="{{ url_for('admin_pengurus_hapus', id=p.id) }}"
+                      onsubmit="return confirm('Hapus pengurus ini?')" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="tombol tombol-garis tombol-bahaya"
+                          style="padding:4px 10px; font-size:0.7rem;">Hapus</button>
+                </form>
+              </div>
+              {% endif %}
+            </article>
+            {% else %}
+            <div class="susunan-empty-inline">
+              Belum ada data BPH IPPNU.
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Departemen & Lembaga IPPNU -->
+        <div class="susunan-block">
+          <h3 class="susunan-block-title">Departemen &amp; Lembaga</h3>
+          <div class="susunan-grid-staff">
+            {% for p in daftar_pengurus if p.organisasi == 'IPPNU' and p.tipe != 'BPH' %}
+            <article class="susunan-card-staff">
+              {% if p.foto %}
+                <img class="susunan-avatar-sm" src="{{ foto_url(p.foto) }}" alt="{{ p.nama }}" loading="lazy">
+              {% else %}
+                <div class="susunan-avatar-sm susunan-avatar--text" aria-hidden="true">{{ p.nama[:1]|upper }}</div>
+              {% endif %}
+              <div class="susunan-staff-info">
+                <h4 class="susunan-nama">{{ p.nama }}</h4>
+                <p class="susunan-jabatan">{{ p.jabatan }}</p>
+                <span class="susunan-badge">{{ p.tipe }}</span>
+              </div>
+              {% if pengguna and pengguna.adalah_admin %}
+              <div class="susunan-staff-aksi">
+                <a href="{{ url_for('admin_pengurus_ubah', id=p.id) }}"
+                  class="tombol tombol-garis" style="padding:4px 10px; font-size:0.7rem;">Edit</a>
+                <form method="post" action="{{ url_for('admin_pengurus_hapus', id=p.id) }}"
+                      onsubmit="return confirm('Hapus pengurus ini?')" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="tombol tombol-garis tombol-bahaya"
+                          style="padding:4px 10px; font-size:0.7rem;">Hapus</button>
+                </form>
+              </div>
+              {% endif %}
+            </article>
+            {% else %}
+            <div class="susunan-empty-inline">
+              Belum ada data Departemen &amp; Lembaga IPPNU.
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= TAB 2: PROKER ================= -->
+  <div id="tab-proker" class="susunan-tab-panel reveal-item" role="tabpanel">
+    {% if daftar_proker %}
+    <div class="susunan-proker-grid">
+      {% for pr in daftar_proker %}
+      <article class="susunan-proker-card">
+        <header class="susunan-proker-head">
+          <span class="susunan-proker-num">{{ "%02d"|format(loop.index) }}</span>
+          <h3>{{ pr.divisi }}</h3>
+        </header>
+        <ul class="susunan-proker-list">
+          {% for baris in (pr.isi or '').split('\n') %}
+            {% if baris.strip() %}
+              <li>{{ baris.strip() }}</li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+        {% if pengguna and pengguna.adalah_admin %}
+        <div style="display:flex; gap:6px; margin-top:12px; padding-top:10px; border-top:1px dashed var(--line);">
+          <a href="{{ url_for('admin_proker_ubah', id=pr.id) }}"
+            class="tombol tombol-garis" style="padding:4px 10px; font-size:0.72rem;">Edit</a>
+          <form method="post" action="{{ url_for('admin_proker_hapus', id=pr.id) }}"
+                onsubmit="return confirm('Hapus program kerja ini?')" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="tombol tombol-garis tombol-bahaya"
+                    style="padding:4px 10px; font-size:0.72rem;">Hapus</button>
+          </form>
+        </div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="susunan-empty">
+      <div class="susunan-empty-ikon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 11l3 3L22 4"></path>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+      </div>
+      <h3>Belum ada program kerja</h3>
+      <p>Program kerja tiap departemen akan tampil di sini setelah ditambahkan pengurus.</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const tabs = document.querySelectorAll('.susunan-tab');
+    const panels = document.querySelectorAll('.susunan-tab-panel');
+
+    tabs.forEach(btn => {
+      btn.addEventListener('click', function () {
+        tabs.forEach(b => {
+          b.classList.remove('aktif');
+          b.setAttribute('aria-selected', 'false');
+        });
+        panels.forEach(p => p.classList.remove('aktif'));
+
+        this.classList.add('aktif');
+        this.setAttribute('aria-selected', 'true');
+
+        const panel = document.getElementById(this.dataset.target);
+        if (panel) panel.classList.add('aktif');
+      });
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Panel Developer{% endblock %}
+
+{% block isi %}
+<div class="admin">
+  <div class="admin-kepala">
+    <div>
+      <h1 style="color: var(--danger);">Panel Developer</h1>
+      <p class="bantuan">Super Admin &middot; Mengelola {{ daftar_pengguna|length }} pengguna</p>
+    </div>
+    <div class="aksi">
+      <a class="tombol tombol-garis" href="{{ url_for('beranda') }}">Ke Beranda</a>
+      {% include "_tombol_keluar.html" %}
+    </div>
+  </div>
+
+  <div class="kotak-form" style="max-width: 100%; padding: 0; overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
+      <thead>
+        <tr style="background: var(--bg-2); border-bottom: 2px solid var(--line-2);">
+          <th style="padding: 16px;">Nama Pengguna</th>
+          <th style="padding: 16px;">Email</th>
+          <th style="padding: 16px;">Peran Saat Ini</th>
+          <th style="padding: 16px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in daftar_pengguna %}
+        <tr style="border-bottom: 1px solid var(--line);">
+          <td style="padding: 16px;">
+            <strong>{{ p.nama_lengkap }}</strong><br>
+            <span class="meta">@{{ p.username }}</span>
+          </td>
+          <td style="padding: 16px;">{{ p.email }}</td>
+          <td style="padding: 16px;">
+            {% if p.peran == 'developer' %}
+              <span class="lencana" style="background: var(--danger-bg); color: var(--danger);">Developer</span>
+            {% elif p.peran == 'admin' %}
+              <span class="lencana" style="background: var(--brand-tint); color: var(--brand);">Admin</span>
+            {% else %}
+              <span class="lencana">Anggota</span>
+            {% endif %}
+          </td>
+          <td style="padding: 16px;">
+            <form method="post" action="{{ url_for('developer_ubah_peran', id=p.id) }}" style="display: flex; gap: 8px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="peran" style="padding: 6px; border-radius: 4px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);">
+                <option value="anggota" {% if p.peran == 'anggota' %}selected{% endif %}>Anggota</option>
+                <option value="admin" {% if p.peran == 'admin' %}selected{% endif %}>Admin</option>
+                <option value="developer" {% if p.peran == 'developer' %}selected{% endif %}>Developer</option>
+              </select>
+              <button type="submit" class="tombol" style="padding: 6px 12px; font-size: 0.75rem;">Simpan</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

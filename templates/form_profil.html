@@ -1,0 +1,205 @@
+﻿{% extends "base.html" %}
+{% block title %}Edit Sejarah & Profil{% endblock %}
+
+{% block isi %}
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="bg-slate-50 dark:bg-ipnu-bg text-slate-900 dark:text-slate-100 font-sans min-h-screen py-6 -mt-6 rounded-xl">
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- HEADER -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-ipnu-border mb-8">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    Edit Profil &amp; Sejarah
+                </h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    Atur posisi tiap foto (Atas / Tengah / Bawah) dan perbarui narasi sejarah.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-auto shrink-0">
+                <a href="{{ url_for('profil') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-ipnu-card border border-slate-300 dark:border-ipnu-border rounded-lg hover:bg-slate-100 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Batal
+                </a>
+                <button type="submit" form="profil-form" class="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-slate-950 bg-ipnu-bright hover:bg-emerald-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all">
+                    <i data-lucide="save" class="w-4 h-4"></i> Simpan Perubahan
+                </button>
+            </div>
+        </div>
+
+        <!-- FORM -->
+        <form id="profil-form" action="{{ url_for('admin_profil_edit') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- KIRI: Teks -->
+            <div class="lg:col-span-7 space-y-6">
+                <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 sm:p-6 shadow-xs">
+                    <div class="border-b border-slate-200 dark:border-ipnu-border pb-3.5 mb-5">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-4 h-4 text-ipnu-bright"></i> Konten Teks
+                        </h2>
+                    </div>
+
+                    <div>
+                        <textarea id="profil-text" name="isi" rows="16" required placeholder="Tuliskan sejarah, visi misi, atau teks profil di sini..."
+                            class="w-full px-4 py-3 text-sm bg-slate-50 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border rounded-lg focus:outline-none focus:border-ipnu-bright resize-y leading-relaxed">{{ konten.isi if konten else '' }}</textarea>
+                    </div>
+                </section>
+            </div>
+
+            <!-- KANAN: Foto & Preview -->
+            <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+
+                <!-- Card Foto -->
+                <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border p-5 space-y-4 shadow-xs">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-ipnu-border pb-3">
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="image" class="w-4 h-4 text-ipnu-bright"></i>
+                            Foto Profil / Sejarah
+                        </h3>
+                        <span class="text-xs font-mono text-slate-400">{{ foto_detail|length }} foto tersimpan</span>
+                    </div>
+
+                    {% if foto_detail %}
+                    <div class="space-y-3">
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Atur posisi tiap foto yang sudah ada:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {% for item in foto_detail %}
+                            <div class="p-2.5 rounded-lg border border-slate-200 dark:border-ipnu-border bg-slate-50 dark:bg-ipnu-input/60 space-y-2">
+                                <input type="hidden" name="existing_file" value="{{ item.file }}">
+                                <div class="relative aspect-video rounded overflow-hidden border border-slate-200 dark:border-ipnu-border bg-slate-200 dark:bg-slate-800">
+                                    <img src="{{ foto_url(item.file) }}" class="w-full h-full object-cover" alt="Foto {{ loop.index }}">
+                                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-mono">#{{ loop.index }}</span>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2">
+                                    <select name="existing_posisi" class="flex-1 text-xs px-2 py-1.5 rounded border border-slate-300 dark:border-ipnu-border bg-white dark:bg-ipnu-card text-slate-800 dark:text-slate-100">
+                                        <option value="atas" {% if item.posisi == 'atas' %}selected{% endif %}>Atas Teks</option>
+                                        <option value="tengah" {% if item.posisi == 'tengah' %}selected{% endif %}>Tengah Teks</option>
+                                        <option value="bawah" {% if item.posisi == 'bawah' %}selected{% endif %}>Bawah Teks</option>
+                                    </select>
+
+                                    <label class="inline-flex items-center gap-1 text-[11px] text-rose-600 cursor-pointer">
+                                        <input type="checkbox" name="hapus_foto" value="{{ item.file }}" class="accent-rose-500">
+                                        Hapus
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="w-full h-32 rounded-lg bg-slate-100 dark:bg-ipnu-input border border-slate-300 dark:border-ipnu-border flex flex-col items-center justify-center text-slate-400">
+                        <i data-lucide="image" class="w-7 h-7 mb-1"></i>
+                        <span class="text-xs">Belum ada foto tersimpan</span>
+                    </div>
+                    {% endif %}
+
+                    <hr class="border-slate-200 dark:border-ipnu-border">
+
+                    <!-- Upload foto baru + pilih posisinya -->
+                    <div class="space-y-3">
+                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Tambah Foto Baru:</p>
+
+                        <div class="p-3 rounded-lg bg-slate-50 dark:bg-ipnu-input border border-slate-200 dark:border-ipnu-border space-y-2">
+                            <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Tempatkan foto baru di:</p>
+                            <div class="flex flex-wrap gap-3 text-xs">
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="radio" name="posisi_upload" value="atas" class="accent-emerald-500">
+                                    <span>Atas</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="radio" name="posisi_upload" value="tengah" checked class="accent-emerald-500">
+                                    <span>Tengah</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="radio" name="posisi_upload" value="bawah" class="accent-emerald-500">
+                                    <span>Bawah</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <input type="file" id="foto-input" name="foto" class="hidden" accept="image/*" multiple onchange="previewFoto(event)">
+                        <button type="button" onclick="document.getElementById('foto-input').click()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-ipnu-bright bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-lg transition-colors">
+                            <i data-lucide="upload" class="w-4 h-4"></i> Pilih Foto Baru (Bisa Banyak)
+                        </button>
+                        <p class="text-[11px] text-slate-500 text-center">
+                            Foto yang dipilih akan ditambahkan sesuai posisi yang dipilih di atas.
+                        </p>
+                    </div>
+
+                    <!-- Pratinjau file baru -->
+                    <div id="preview-baru-wrap" class="hidden pt-2 border-t border-slate-200 dark:border-ipnu-border">
+                        <p class="text-xs font-semibold text-emerald-600 dark:text-ipnu-bright mb-2 flex items-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                            <span id="preview-baru-info">0 foto siap diunggah</span>
+                        </p>
+                        <div id="preview-baru-grid" class="grid grid-cols-3 gap-2"></div>
+                    </div>
+                </section>
+
+                <!-- Live Preview Teks -->
+                <section class="bg-white dark:bg-ipnu-card rounded-xl border border-slate-200 dark:border-ipnu-border overflow-hidden shadow-xs">
+                    <div class="flex items-center justify-between px-4 pt-3 pb-2 bg-slate-50 dark:bg-ipnu-input/80 border-b border-slate-200 dark:border-ipnu-border">
+                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Live Preview Teks</span>
+                        <span class="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-600 dark:text-ipnu-bright">
+                            <span class="w-1.5 h-1.5 rounded-full bg-ipnu-bright animate-pulse"></span> LIVE
+                        </span>
+                    </div>
+                    <div class="p-6 h-[220px] overflow-y-auto bg-slate-50 dark:bg-ipnu-bg transition-colors">
+                        <div id="preview-content" class="wiki-content text-slate-800 dark:text-slate-200" style="font-family: Georgia, serif; font-size: 1rem; line-height: 1.7;">
+                            {{ (konten.isi if konten else '') | replace('\n', '<br>') | safe }}
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons();
+
+        const textarea = document.getElementById('profil-text');
+        const preview = document.getElementById('preview-content');
+
+        textarea.addEventListener('input', (e) => {
+            let htmlContent = e.target.value.replace(/\n/g, '<br>');
+            preview.innerHTML = htmlContent || '<span class="text-slate-400 text-sm">Pratinjau teks akan tampil di sini…</span>';
+        });
+    });
+
+    function previewFoto(event) {
+        const files = Array.from(event.target.files || []);
+        const wrap = document.getElementById('preview-baru-wrap');
+        const grid = document.getElementById('preview-baru-grid');
+        const info = document.getElementById('preview-baru-info');
+
+        grid.innerHTML = '';
+
+        if (!files.length) {
+            wrap.classList.add('hidden');
+            return;
+        }
+
+        wrap.classList.remove('hidden');
+        info.textContent = files.length + ' foto baru siap diunggah';
+
+        files.forEach((file, idx) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const div = document.createElement('div');
+                div.className = 'relative aspect-square rounded-lg overflow-hidden border border-emerald-500/40 bg-slate-100 dark:bg-ipnu-input';
+                div.innerHTML = `
+                    <img src="${e.target.result}" class="w-full h-full object-cover" alt="Pratinjau ${idx + 1}">
+                    <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-mono">BARU ${idx + 1}</span>
+                `;
+                grid.appendChild(div);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+</script>
+{% endblock %}
