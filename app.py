@@ -7,6 +7,7 @@ import smtplib
 import secrets
 from email.mime.text import MIMEText
 import os
+import io
 import re
 import time
 import uuid
@@ -26,13 +27,17 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
-from storage_pdf import upload_pdf, download_pdf, delete_pdf, public_url
 from whitenoise import WhiteNoise
 from models import (
     DAFTAR_KATEGORI, Berita, Pengguna, ProfilKonten, PendaftarPengurus,
     ResetToken, Buku, Album, Foto, Pengurus, Proker, Alumni,
     Administrasi, Tutorial, FAQ, VisiMisi, db, sekarang_wib
 )
+from storage_pdf import (
+    upload_pdf, download_pdf, delete_pdf, public_url,
+    supabase as _storage_supabase, is_active as storage_pdf_aktif,
+)
+PAKAI_SUPABASE = storage_pdf_aktif()
 import hashlib
 
 def _hash_token(token: str) -> str:
@@ -160,6 +165,96 @@ ALIAS_TAB = {
 POLA_USERNAME = re.compile(r"^[a-z0-9_]{3,30}$")
 POLA_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 HASH_PURA = generate_password_hash("kata-sandi-pura-pura")
+
+# ============================================================================
+# 8c. HELPER PDF TERPADU (Supabase + fallback lokal)
+# ============================================================================
+def simpan_pdf(file_pdf, subfolder="administrasi", max_size_mb=20):
+    """Simpan PDF ke Supabase jika aktif, else lokal. Return path tersimpan.
+
+    Path yang mengandung '/' = Supabase (remote).
+    Path tanpa '/'         = lokal di static/uploads/<subfolder>/.
+    """
+    validasi_pdf(file_pdf, max_size_mb=max_size_mb)
+    nama_asli = secure_filename(file_pdf.filename)
+    nama_file = f"{int(time.time())}_{nama_asli}"
+
+    if PAKAI_SUPABASE:
+        remote_path = f"{subfolder}/{nama_file}"
+        file_pdf.stream.seek(0)
+        hasil = upload_pdf(file_pdf, remote_path)
+        if not hasil:
+            raise ValueError("Gagal mengunggah PDF ke storage Supabase.")
+        return remote_path
+    else:
+        folder = os.path.join(app.root_path, "static", "uploads", subfolder)
+        os.makedirs(folder, exist_ok=True)
+        file_pdf.stream.seek(0)
+        file_pdf.save(os.path.join(folder, nama_file))
+        return nama_file
+
+
+def hapus_pdf(file_pdf, subfolder="administrasi"):
+    """Hapus PDF dari storage (Supabase atau lokal)."""
+    if not file_pdf:
+        return
+    if file_pdf.startswith("http"):
+        return  # URL publik eksternal — tidak bisa dihapus
+    if "/" in file_pdf:
+        delete_pdf(file_pdf)
+        return
+    folder = os.path.join(app.root_path, "static", "uploads", subfolder)
+    jalur = os.path.join(folder, file_pdf)
+    if os.path.exists(jalur):
+        try:
+            os.remove(jalur)
+        except OSError:
+            pass
+
+
+def ambil_pdf_bytes(file_pdf, subfolder="administrasi"):
+    """Ambil PDF sebagai bytes. Coba Supabase dulu, lalu lokal."""
+    if not file_pdf:
+        return None
+
+    if file_pdf.startswith("http"):
+        try:
+            r = requests.get(file_pdf, timeout=15)
+            r.raise_for_status()
+            return r.content
+        except Exception:
+            return None
+
+    if "/" in file_pdf:
+        data = download_pdf(file_pdf)
+        if data is not None:
+            return data
+
+    # Fallback lokal (ambil nama file terakhir)
+    nama = file_pdf.split("/")[-1]
+    folder = os.path.join(app.root_path, "static", "uploads", subfolder)
+    jalur = os.path.join(folder, nama)
+    if os.path.exists(jalur):
+        try:
+            with open(jalur, "rb") as f:
+                return f.read()
+        except OSError:
+            pass
+    return None
+
+
+@app.template_global("pdf_url")
+def pdf_url(file_pdf, subfolder="administrasi"):
+    """URL publik untuk view PDF."""
+    if not file_pdf:
+        return ""
+    if file_pdf.startswith("http"):
+        return file_pdf
+    if "/" in file_pdf:
+        url = public_url(file_pdf)
+        if url:
+            return url
+    return url_for("static", filename=f"uploads/{subfolder}/{file_pdf.split('/')[-1]}")
 
 # ============================================================================
 # 3b. HELPER PAGINASI & FILTER TEMPLATE
@@ -571,8 +666,13 @@ def migrasi_kolom_buku():
         db.session.execute(text(
             "ALTER TABLE buku ADD COLUMN status VARCHAR(20) "
             "NOT NULL DEFAULT 'published'"))
-        db.session.commit()
-
+    if "views" not in kolom_ada:
+        db.session.execute(text(
+            "ALTER TABLE buku ADD COLUMN views INTEGER NOT NULL DEFAULT 0"))
+    if "waktu" not in kolom_ada:
+        db.session.execute(text(
+            "ALTER TABLE buku ADD COLUMN waktu TIMESTAMP"))
+    db.session.commit()
 
 def migrasi_kolom_profil():
     insp = inspect(db.engine)
@@ -674,7 +774,7 @@ def handle_error(e):
     kode = getattr(e, "code", 500)
 
     if kode == 413:
-        flash("Ukuran unggahan terlalu besar (maksimal 5 MB).", "galat")
+        flash("Ukuran unggahan terlalu besar (maksimal 50 MB).", "galat")
         target = ("admin" if getattr(g, "pengguna", None) and
                   g.pengguna.adalah_admin else "beranda")
         return redirect(url_for(target))
@@ -850,7 +950,11 @@ def admin_profil_edit():
         db.session.commit()
 
     if request.method == 'POST':
-        konten.isi = bersihkan_teks_profil(request.form.get('isi', '').strip())
+        isi = bersihkan_teks_profil(request.form.get('isi', '').strip())
+        if not isi:
+            flash("Konten sejarah tidak boleh kosong.", "galat")
+            return redirect(url_for('admin_profil_edit'))
+        konten.isi = isi
 
         # 1) Ambil daftar foto lama yang dikirim dari form + posisinya
         existing_files = request.form.getlist('existing_file')
@@ -1271,37 +1375,27 @@ def administrasi():
 @wajib_admin
 def admin_administrasi_tambah():
     if request.method == "POST":
-        judul = request.form.get("judul")
-        deskripsi = request.form.get("deskripsi")
+        judul = request.form.get("judul", "").strip()
+        deskripsi = request.form.get("deskripsi", "").strip()
         file_pdf = request.files.get("file_pdf")
 
-        if not file_pdf or file_pdf.filename == '':
+        if not judul:
+            flash("Judul wajib diisi.", "galat")
+            return redirect(url_for("admin_administrasi_tambah"))
+        if not file_pdf or file_pdf.filename == "":
             flash("File PDF wajib diunggah!", "galat")
             return redirect(url_for("admin_administrasi_tambah"))
 
         try:
-            validasi_pdf(file_pdf, max_size_mb=20)
-            # ... setelah validasi_pdf(file_pdf) ...
-            remote_path = f"administrasi/{int(time.time())}_{secure_filename(file_pdf.filename)}"
-            upload_pdf(file_pdf, remote_path)  # unggah ke Supabase
-            baru = Administrasi(judul=judul, deskripsi=deskripsi, file_pdf=remote_path)
+            stored_path = simpan_pdf(file_pdf, subfolder="administrasi", max_size_mb=20)
         except ValueError as e:
             flash(str(e), "galat")
             return redirect(url_for("admin_administrasi_tambah"))
 
-        nama_asli = secure_filename(file_pdf.filename)
-        nama_pdf = f"{int(time.time())}_{nama_asli}"
-        folder = os.path.join(app.root_path, 'static', 'uploads', 'dokumen')
-        os.makedirs(folder, exist_ok=True)
-        file_pdf.save(os.path.join(folder, nama_pdf))
-
-        baru = Administrasi(judul=judul, deskripsi=deskripsi, file_pdf=nama_pdf)
-        db.session.add(baru)
+        db.session.add(Administrasi(judul=judul, deskripsi=deskripsi, file_pdf=stored_path))
         db.session.commit()
-
         flash("Dokumen berhasil ditambahkan.", "sukses")
         return redirect(url_for("administrasi"))
-
     return render_template("form_administrasi.html")
 
 @app.route("/admin/administrasi/ubah/<int:id>", methods=["GET", "POST"])
@@ -1309,55 +1403,52 @@ def admin_administrasi_tambah():
 def admin_administrasi_ubah(id):
     dok = db.get_or_404(Administrasi, id)
     if request.method == "POST":
-        dok.judul = request.form.get("judul", "").strip()
-        dok.deskripsi = request.form.get("deskripsi", "").strip()
-        file_pdf = request.files.get("file_pdf")
+        judul = request.form.get("judul", "").strip()
+        deskripsi = request.form.get("deskripsi", "").strip()
+        if not judul:
+            flash("Judul wajib diisi.", "galat")
+            return redirect(url_for("admin_administrasi_ubah", id=dok.id))
 
+        dok.judul = judul
+        dok.deskripsi = deskripsi
+
+        file_pdf = request.files.get("file_pdf")
         if file_pdf and file_pdf.filename != "":
             try:
-                validasi_pdf(file_pdf, max_size_mb=20)
-                # ... setelah validasi_pdf(file_pdf) ...
-                remote_path = f"administrasi/{int(time.time())}_{secure_filename(file_pdf.filename)}"
-                upload_pdf(file_pdf, remote_path)  # unggah ke Supabase
-                baru = Administrasi(judul=judul, deskripsi=deskripsi, file_pdf=remote_path)
+                stored_path = simpan_pdf(file_pdf, subfolder="administrasi", max_size_mb=20)
             except ValueError as e:
                 flash(str(e), "galat")
                 return redirect(url_for("admin_administrasi_ubah", id=dok.id))
+            if dok.file_pdf:
+                hapus_pdf(dok.file_pdf, subfolder="administrasi")
+            dok.file_pdf = stored_path
 
-            nama_asli = secure_filename(file_pdf.filename)
-            nama_pdf = f"{int(time.time())}_{nama_asli}"
-            folder = os.path.join(app.root_path, "static", "uploads", "dokumen")
-            os.makedirs(folder, exist_ok=True)
-
-            jalur_lama = os.path.join(folder, dok.file_pdf)
-            if dok.file_pdf and os.path.exists(jalur_lama):
-                os.remove(jalur_lama)
-
-            file_pdf.save(os.path.join(folder, nama_pdf))
-            dok.file_pdf = nama_pdf
-
-        if not dok.judul:
-            flash("Judul wajib diisi.", "galat")
-        else:
-            db.session.commit()
-            flash("Dokumen berhasil diperbarui.", "sukses")
-            return redirect(url_for("administrasi"))
-
+        db.session.commit()
+        flash("Dokumen berhasil diperbarui.", "sukses")
+        return redirect(url_for("administrasi"))
     return render_template("form_administrasi.html", dokumen=dok)
 
 @app.route("/admin/administrasi/hapus/<int:id>", methods=["POST"])
 @wajib_admin
 def admin_administrasi_hapus(id):
     dok = db.get_or_404(Administrasi, id)
-    jalur_file = os.path.join(app.root_path, 'static', 'uploads', 'dokumen', dok.file_pdf)
-    if os.path.exists(jalur_file):
-        os.remove(jalur_file)
-
+    if dok.file_pdf:
+        hapus_pdf(dok.file_pdf, subfolder="administrasi")
     db.session.delete(dok)
     db.session.commit()
     flash("Dokumen berhasil dihapus.", "sukses")
     return redirect(url_for("administrasi"))
 
+@app.route("/baca/dokumen/<int:id>")
+def baca_dokumen(id):
+    """Serve PDF inline untuk dibaca di browser."""
+    dok = db.get_or_404(Administrasi, id)
+    if not dok.file_pdf:
+        abort(404)
+    data = ambil_pdf_bytes(dok.file_pdf, subfolder="administrasi")
+    if data is None:
+        abort(404)
+    return send_file(io.BytesIO(data), mimetype="application/pdf")
 
 @app.route("/kategori")
 def kategori():
@@ -1429,22 +1520,6 @@ def unduh_dokumen(id):
         io.BytesIO(data),
         as_attachment=True,
         download_name=f"{dok.judul}.pdf",
-        mimetype="application/pdf",
-    )
-
-@app.route("/unduh/buku/<int:id>")
-def unduh_buku(id):
-    b = Buku.query.get_or_404(id)
-    if not b.file_pdf:
-        abort(404)
-    data = download_pdf(b.file_pdf)
-    if data is None:
-        abort(404)
-    import io
-    return send_file(
-        io.BytesIO(data),
-        as_attachment=True,
-        download_name=f"{b.judul}.pdf",
         mimetype="application/pdf",
     )
 
@@ -1698,20 +1773,6 @@ def baca_formulir():
         data["kategori"] = ["Berita"]
 
     return data, galat
-
-def filter_kategori(query, kolom, kategori: str):
-    """Filter Berita.kategori (comma-separated) agar cocok persis satu kategori."""
-    if kategori == "Lainnya":
-        return query.filter(~kolom.in_(DAFTAR_KATEGORI))
-
-    return query.filter(
-        db.or_(
-            kolom == kategori,
-            kolom.like(f"{kategori},%"),
-            kolom.like(f"%,{kategori}"),
-            kolom.like(f"%,{kategori},%"),
-        )
-    )
 
 @app.route("/admin")
 @wajib_admin
@@ -2124,67 +2185,46 @@ def admin_buku_tambah():
         if status not in ("draft", "published"):
             status = "published"
 
-        cover_file = request.files.get("cover_file")
-        file_pdf = request.files.get("file_pdf")
+        if not judul or not penulis:
+            flash("Judul dan Penulis wajib diisi.", "galat")
+            return redirect(url_for("admin_buku_tambah"))
 
         nama_cover = None
-        nama_pdf = None
-
-        if cover_file and cover_file.filename != '':
+        cover_file = request.files.get("cover_file")
+        if cover_file and cover_file.filename != "":
             try:
                 nama_cover = simpan_foto(cover_file)
             except Exception as e:
                 flash(f"Gagal upload cover: {str(e)}", "galat")
                 return redirect(url_for("admin_buku_tambah"))
 
-        if file_pdf and file_pdf.filename != '':
+        stored_pdf = None
+        file_pdf = request.files.get("file_pdf")
+        if file_pdf and file_pdf.filename != "":
             try:
-                validasi_pdf(file_pdf, max_size_mb=50)
-                # ... setelah validasi_pdf(file_pdf) ...
-                remote_path = f"administrasi/{int(time.time())}_{secure_filename(file_pdf.filename)}"
-                upload_pdf(file_pdf, remote_path)  # unggah ke Supabase
-                baru = Administrasi(judul=judul, deskripsi=deskripsi, file_pdf=remote_path)
+                stored_pdf = simpan_pdf(file_pdf, subfolder="pdf", max_size_mb=50)
             except ValueError as e:
                 flash(str(e), "galat")
                 return redirect(url_for("admin_buku_tambah"))
 
-            nama_asli_pdf = secure_filename(file_pdf.filename)
-            nama_pdf = f"{int(time.time())}_{nama_asli_pdf}"
-            folder_pdf = os.path.join(app.root_path, 'static', 'uploads', 'pdf')
-            os.makedirs(folder_pdf, exist_ok=True)
-            file_pdf.save(os.path.join(folder_pdf, nama_pdf))
-
-        if not judul or not penulis:
-            flash("Judul dan Penulis wajib diisi.", "galat")
-        else:
-            try:
-                halaman_int = int(halaman)
-                if not (1 <= halaman_int <= 50000):
-                    halaman_int = None
-            except (ValueError, TypeError):
+        try:
+            halaman_int = int(halaman)
+            if not (1 <= halaman_int <= 50000):
                 halaman_int = None
+        except (ValueError, TypeError):
+            halaman_int = None
 
-            buku = Buku(
-                judul=judul,
-                penulis=penulis,
-                penerbit=penerbit,
-                kategori=kategori,
-                tahun=tahun,
-                halaman=halaman_int,
-                deskripsi=deskripsi,
-                cover=nama_cover,
-                file_pdf=nama_pdf,
-                status=status,
-            )
-            db.session.add(buku)
-            db.session.commit()
-
-            if status == "draft":
-                flash("Buku disimpan sebagai DRAFT (belum tampil di publik).", "sukses")
-            else:
-                flash("Buku berhasil dipublikasikan ke koleksi.", "sukses")
-            return redirect(url_for("buku"))
-
+        buku = Buku(
+            judul=judul, penulis=penulis, penerbit=penerbit,
+            kategori=kategori, tahun=tahun, halaman=halaman_int,
+            deskripsi=deskripsi, cover=nama_cover,
+            file_pdf=stored_pdf, status=status,
+        )
+        db.session.add(buku)
+        db.session.commit()
+        flash("Buku disimpan sebagai DRAFT." if status == "draft"
+              else "Buku berhasil dipublikasikan ke koleksi.", "sukses")
+        return redirect(url_for("buku"))
     return render_template("form_buku.html", buku=None)
 
 
@@ -2192,7 +2232,6 @@ def admin_buku_tambah():
 @wajib_admin
 def admin_buku_ubah(id):
     b = db.get_or_404(Buku, id)
-
     if request.method == "POST":
         judul = request.form.get("judul", "").strip()
         penulis = request.form.get("penulis", "").strip()
@@ -2230,64 +2269,71 @@ def admin_buku_ubah(id):
         if cover_file and cover_file.filename != "":
             try:
                 nama_cover = simpan_foto(cover_file)
-                if nama_cover:
-                    if b.cover:
-                        hapus_foto(b.cover)
-                    b.cover = nama_cover
             except Exception as e:
                 flash(f"Gagal upload cover: {str(e)}", "galat")
                 return redirect(url_for("admin_buku_ubah", id=b.id))
+            if nama_cover:
+                if b.cover:
+                    hapus_foto(b.cover)
+                b.cover = nama_cover
 
         file_pdf = request.files.get("file_pdf")
         if file_pdf and file_pdf.filename != "":
             try:
-                validasi_pdf(file_pdf, max_size_mb=50)
-                # ... setelah validasi_pdf(file_pdf) ...
-                remote_path = f"administrasi/{int(time.time())}_{secure_filename(file_pdf.filename)}"
-                upload_pdf(file_pdf, remote_path)  # unggah ke Supabase
-                baru = Administrasi(judul=judul, deskripsi=deskripsi, file_pdf=remote_path)
+                stored_pdf = simpan_pdf(file_pdf, subfolder="pdf", max_size_mb=50)
             except ValueError as e:
                 flash(str(e), "galat")
                 return redirect(url_for("admin_buku_ubah", id=b.id))
-
-            nama_asli_pdf = secure_filename(file_pdf.filename)
-            nama_pdf = f"{int(time.time())}_{nama_asli_pdf}"
-            folder_pdf = os.path.join(app.root_path, "static", "uploads", "pdf")
-            os.makedirs(folder_pdf, exist_ok=True)
-
             if b.file_pdf:
-                jalur_lama = os.path.join(folder_pdf, b.file_pdf)
-                if os.path.exists(jalur_lama):
-                    os.remove(jalur_lama)
-
-            file_pdf.save(os.path.join(folder_pdf, nama_pdf))
-            b.file_pdf = nama_pdf
+                hapus_pdf(b.file_pdf, subfolder="pdf")
+            b.file_pdf = stored_pdf
 
         db.session.commit()
         flash("Buku berhasil diperbarui.", "sukses")
         return redirect(url_for("buku"))
-
     return render_template("form_buku.html", buku=b)
+
 
 @app.route("/admin/buku/hapus/<int:id>", methods=["POST"])
 @wajib_admin
 def admin_buku_hapus(id):
     b = db.get_or_404(Buku, id)
-
     if b.cover:
         hapus_foto(b.cover)
-
     if b.file_pdf:
-        jalur_pdf = os.path.join(app.root_path, 'static', 'uploads', 'pdf', b.file_pdf)
-        if os.path.exists(jalur_pdf):
-            os.remove(jalur_pdf)
-
+        hapus_pdf(b.file_pdf, subfolder="pdf")
     db.session.delete(b)
     db.session.commit()
-
-    flash("Buku beserta file fisiknya berhasil dihapus.", "sukses")
+    flash("Buku berhasil dihapus.", "sukses")
     return redirect(url_for("buku"))
 
+
+@app.route("/unduh/buku/<int:id>")
+def unduh_buku(id):
+    b = Buku.query.get_or_404(id)
+    if not b.file_pdf:
+        abort(404)
+    data = ambil_pdf_bytes(b.file_pdf, subfolder="pdf")
+    if data is None:
+        abort(404)
+    return send_file(
+        io.BytesIO(data),
+        as_attachment=True,
+        download_name=f"{b.judul}.pdf",
+        mimetype="application/pdf",
+    )
+
+
+@app.route("/baca/buku/<int:id>")
+def baca_buku(id):
+    """Serve PDF inline untuk dibaca di browser."""
+    b = Buku.query.get_or_404(id)
+    if not b.file_pdf:
+        abort(404)
+    data = ambil_pdf_bytes(b.file_pdf, subfolder="pdf")
+    if data is None:
+        abort(404)
+    return send_file(io.BytesIO(data), mimetype="application/pdf")
 
 @app.route("/admin/buku/<int:id>/status", methods=["POST"])
 @wajib_admin
@@ -2419,8 +2465,26 @@ def developer_ubah_peran(id):
     return redirect(url_for("developer_panel"))
 
 # ============================================================================
-# MAIN
+# AUTO-INIT DB UNTUK PRODUCTION (Railway / Render)
 # ============================================================================
+def _auto_init_db():
+    """Init database saat startup — idempotent, aman diulang."""
+    try:
+        with app.app_context():
+            db.create_all()
+            migrasi_admin_lama()
+            migrasi_kolom_pendaftar()
+            migrasi_kolom_buku()
+            migrasi_kolom_profil()
+        app.logger.info("[SIPNU] Database initialized.")
+    except Exception as e:
+        app.logger.warning(f"[SIPNU] Auto-init DB gagal: {e}")
+
+
+if os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RENDER") or \
+   os.environ.get("FLASK_ENV") == "production":
+    _auto_init_db()
+
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()

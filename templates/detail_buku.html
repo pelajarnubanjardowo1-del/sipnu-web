@@ -87,25 +87,28 @@
 
       <div class="buku-aksi">
         {% if b.file_pdf and b.file_pdf != 'None' %}
-          <!-- Tombol Unduh -->
           <a href="{{ url_for('unduh_buku', id=b.id) }}"
             class="tombol"
-            style="background: #10b981; border-color: #10b981; padding: 14px 28px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            style="background:#10b981;border-color:#10b981;padding:14px 28px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
             Unduh PDF
           </a>
-          
-          <!-- Tombol Baca Online (Hanya SATU) -->
-          <a href="{{ b.file_pdf if b.file_pdf.startswith('http') else url_for('static', filename='uploads/pdf/' ~ b.file_pdf) }}" 
-             target="_blank" 
-             class="tombol tombol-garis" 
-             style="background: var(--brand-tint); border-color: transparent; color: var(--brand); padding: 14px 28px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+          <a href="{{ url_for('baca_buku', id=b.id) }}"
+            target="_blank" rel="noopener"
+            class="tombol tombol-garis"
+            style="background:var(--brand-tint);border-color:transparent;color:var(--brand);padding:14px 28px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
             Baca Online
           </a>
         {% else %}
-          <!-- Tombol Disabled (jika PDF tidak ada) -->
-          <button class="tombol" disabled style="background: #64748b; border-color: #64748b; padding: 14px 28px; cursor: not-allowed; opacity: 0.7;">
+          <button class="tombol" disabled style="background:#64748b;border-color:#64748b;padding:14px 28px;cursor:not-allowed;opacity:0.7;">
             PDF Belum Tersedia
           </button>
         {% endif %}

@@ -1,6 +1,6 @@
 ﻿services:
   - type: web
-    name: sipnu
+    name: pelajarnubanjardowo
     runtime: python
     plan: free
     region: singapore
@@ -16,9 +16,9 @@
         value: production
       - key: DATABASE_URL
         sync: false
-      - key: CLOUDINARY_URL
-        sync: false
       - key: RATELIMIT_STORAGE_URI
+        sync: false
+      - key: CLOUDINARY_URL
         sync: false
       - key: SUPABASE_URL
         sync: false

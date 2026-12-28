@@ -134,7 +134,10 @@
                 if (posisi === 'kiri') style = 'float:left; margin: 0 20px 10px 0; max-width: 50%; border-radius: 8px;';
                 if (posisi === 'kanan') style = 'float:right; margin: 0 0 10px 20px; max-width: 50%; border-radius: 8px;';
 
-                const imgTag = `<br><img src="/static/uploads/${data.url}" style="${style}">\n`;
+                const srcUrl = data.url.startsWith('http')
+                    ? data.url
+                    : `/static/uploads/${data.url}`;
+                const imgTag = `<br><img src="${srcUrl}" style="${style}">\n`;
 
                 const startPos = textarea.selectionStart;
                 const endPos = textarea.selectionEnd;

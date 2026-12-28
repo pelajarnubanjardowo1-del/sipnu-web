@@ -74,7 +74,7 @@ class Berita(db.Model):
 
     @property
     def kategori_list(self):
-        return [k for k in self.kategori.split(",") if k]
+        return [k.strip() for k in (self.kategori or "").split(",") if k.strip()]
 
     @property
     def waktu(self):
@@ -130,12 +130,9 @@ class Buku(db.Model):
     deskripsi = db.Column(db.Text, nullable=True)
     cover = db.Column(db.String(255), nullable=True)
     file_pdf = db.Column(db.String(255), nullable=True)
-    
-    # TAMBAHKAN DUA BARIS INI (app.py memanggil .dibuat, html memanggil .waktu)
     dibuat = db.Column(db.DateTime, default=sekarang_wib, nullable=False)
-    waktu  = db.Column(db.DateTime, default=sekarang_wib, nullable=False)
-    # BARU — 'draft' atau 'published' (default: published agar data lama tetap tampil)
     status = db.Column(db.String(20), nullable=False, default="published")
+    views = db.Column(db.Integer, nullable=False, default=0)
     
 class Album(db.Model):
     id = db.Column(db.Integer, primary_key=True)

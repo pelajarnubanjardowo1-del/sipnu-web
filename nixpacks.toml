@@ -1,0 +1,13 @@
+[phases.install]
+cmds = [
+  "pip install -r requirements.txt",
+  "npm install"
+]
+
+[phases.build]
+cmds = [
+  "npm run build:css"
+]
+
+[start]
+cmd = "flask --app app init-db && gunicorn -c gunicorn.conf.py app:app"

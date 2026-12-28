@@ -40,7 +40,7 @@
     <div class="visi-misi-box">
       <h2>🚀 Misi</h2>
       <ul>
-        {% for baris in vm.misi.split('\n') %}
+        {% for baris in (vm.misi or '').split('\n') %}
           {% if baris.strip() %}
             <li>{{ baris }}</li>
           {% endif %}

@@ -7,15 +7,27 @@ BUCKET = "pdfs"
 
 supabase: Client | None = None
 if SUPABASE_URL and SUPABASE_KEY:
-    supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+    try:
+        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+    except Exception:
+        supabase = None
+
+
+def is_active() -> bool:
+    return supabase is not None
 
 
 def upload_pdf(file_storage, remote_path: str) -> str | None:
     """Unggah file PDF ke Supabase Storage. Mengembalikan path jika berhasil."""
     if not supabase or not file_storage or not file_storage.filename:
         return None
-    file_storage.stream.seek(0)
-    data = file_storage.stream.read()
+    try:
+        file_storage.stream.seek(0)
+        data = file_storage.stream.read()
+    except Exception:
+        return None
+    if not data:
+        return None
     supabase.storage.from_(BUCKET).upload(
         remote_path, data,
         {"content-type": "application/pdf", "upsert": "true"},
