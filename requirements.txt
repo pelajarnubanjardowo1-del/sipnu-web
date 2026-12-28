@@ -14,5 +14,4 @@ tzdata
 werkzeug>=3.0
 python-dotenv>=1.0
 bleach>=6.1.0
-requestsrequests>=2.31
 requests>=2.31
