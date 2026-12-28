@@ -10,4 +10,4 @@ cmds = [
 ]
 
 [start]
-cmd = "flask --app app init-db && gunicorn -c gunicorn.conf.py app:app"
+cmd = "gunicorn -c gunicorn.conf.py app:app"

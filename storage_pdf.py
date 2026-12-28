@@ -18,7 +18,6 @@ def is_active() -> bool:
 
 
 def upload_pdf(file_storage, remote_path: str) -> str | None:
-    """Unggah file PDF ke Supabase Storage. Mengembalikan path jika berhasil."""
     if not supabase or not file_storage or not file_storage.filename:
         return None
     try:
@@ -28,11 +27,14 @@ def upload_pdf(file_storage, remote_path: str) -> str | None:
         return None
     if not data:
         return None
-    supabase.storage.from_(BUCKET).upload(
-        remote_path, data,
-        {"content-type": "application/pdf", "upsert": "true"},
-    )
-    return remote_path
+    try:
+        supabase.storage.from_(BUCKET).upload(
+            remote_path, data,
+            {"content-type": "application/pdf", "upsert": "true"},
+        )
+        return remote_path
+    except Exception:
+        return None
 
 
 def download_pdf(remote_path: str) -> bytes | None:
