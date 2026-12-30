@@ -68,6 +68,7 @@ except ImportError:
         MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
         MAIL_DEFAULT_SENDER = os.environ.get('MAIL_FROM', 'noreply@banjardowo.id')
         RESET_TOKEN_EXPIRY = timedelta(hours=1)
+        SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL') or 'sqlite:///sipnu.db'
 
 # ============================================================================
 # 1. BUAT APP
