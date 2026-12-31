@@ -642,6 +642,20 @@ def migrasi_admin_lama():
                 password_hash=sandi_hash, peran="admin"))
     db.session.commit()
 
+def migrasi_kolom_pendaftar():
+    insp = inspect(db.engine)
+    if not insp.has_table("pendaftar_pengurus"):
+        return
+    kolom_ada = {k["name"] for k in insp.get_columns("pendaftar_pengurus")}
+    if "link_grub" not in kolom_ada:
+        db.session.execute(text(
+            "ALTER TABLE pendaftar_pengurus ADD COLUMN link_grub VARCHAR(255)"))
+    if "sinkron_gsheet" not in kolom_ada:
+        db.session.execute(text(
+            "ALTER TABLE pendaftar_pengurus ADD COLUMN sinkron_gsheet "
+            "BOOLEAN DEFAULT FALSE"))
+    db.session.commit()
+
 def migrasi_kolom_buku():
     insp = inspect(db.engine)
     if not insp.has_table("buku"):
