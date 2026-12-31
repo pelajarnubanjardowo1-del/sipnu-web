@@ -14,7 +14,6 @@ import uuid
 from datetime import datetime, timedelta
 from functools import wraps
 from urllib.parse import quote_plus
-from models import sekarang_wib
 
 import click
 import requests
@@ -669,9 +668,9 @@ def migrasi_kolom_buku():
     if "views" not in kolom_ada:
         db.session.execute(text(
             "ALTER TABLE buku ADD COLUMN views INTEGER NOT NULL DEFAULT 0"))
-    if "waktu" not in kolom_ada:
+    if "waktu" in kolom_ada:
         db.session.execute(text(
-            "ALTER TABLE buku ADD COLUMN waktu TIMESTAMP"))
+            "ALTER TABLE buku DROP COLUMN waktu"))
     db.session.commit()
 
 def migrasi_kolom_profil():
@@ -2186,7 +2185,6 @@ def admin_buku_tambah():
             kategori=kategori, tahun=tahun, halaman=halaman_int,
             deskripsi=deskripsi, cover=nama_cover,
             file_pdf=stored_pdf, status=status,
-            waktu=sekarang_wib(),
         )
         db.session.add(buku)
         db.session.commit()
