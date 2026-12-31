@@ -14,6 +14,7 @@ import uuid
 from datetime import datetime, timedelta
 from functools import wraps
 from urllib.parse import quote_plus
+from models import sekarang_wib
 
 import click
 import requests
@@ -2185,6 +2186,7 @@ def admin_buku_tambah():
             kategori=kategori, tahun=tahun, halaman=halaman_int,
             deskripsi=deskripsi, cover=nama_cover,
             file_pdf=stored_pdf, status=status,
+            waktu=sekarang_wib(),
         )
         db.session.add(buku)
         db.session.commit()
