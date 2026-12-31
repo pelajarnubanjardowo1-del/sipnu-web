@@ -88,18 +88,6 @@ class Berita(db.Model):
         return teks if len(teks) <= 140 else teks[:137].rstrip() + "..."
 
 
-class PendaftarPengurus(db.Model):
-    __tablename__ = "pendaftar_pengurus"
-    id = db.Column(db.Integer, primary_key=True)
-    nama_lengkap = db.Column(db.String(80), nullable=False)
-    nomor_wa = db.Column(db.String(25), nullable=False)
-    dusun = db.Column(db.String(100), nullable=False)
-    umur = db.Column(db.Integer, nullable=False)
-    link_grub = db.Column(db.String(500), nullable=True)
-    dibuat = db.Column(db.DateTime, nullable=False, default=sekarang_wib)
-    sinkron_gsheet = db.Column(db.Boolean, default=False)
-
-
 class Pengaturan(db.Model):
     __tablename__ = "pengaturan"
     kunci = db.Column(db.String(50), primary_key=True)

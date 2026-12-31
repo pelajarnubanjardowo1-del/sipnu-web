@@ -152,7 +152,9 @@
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div class="nav-dropdown">
-              <a href="{{ url_for('pendaftaran') }}" class="nav-dropdown-btn">
+              <a href="{{ url_form_pendaftaran or url_for('pendaftaran') }}"
+                {% if url_form_pendaftaran %}target="_blank" rel="noopener noreferrer"{% endif %}
+                class="nav-dropdown-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                   <circle cx="8.5" cy="7" r="4"></circle>

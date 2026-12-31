@@ -29,7 +29,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 from whitenoise import WhiteNoise
 from models import (
-    DAFTAR_KATEGORI, Berita, Pengguna, ProfilKonten, PendaftarPengurus,
+    DAFTAR_KATEGORI, Berita, Pengguna, ProfilKonten,
     ResetToken, Buku, Album, Foto, Pengurus, Proker, Alumni,
     Administrasi, Tutorial, FAQ, VisiMisi, db, sekarang_wib
 )
@@ -641,22 +641,6 @@ def migrasi_admin_lama():
                 email=f"{username}@admin.lokal",
                 password_hash=sandi_hash, peran="admin"))
     db.session.commit()
-
-
-def migrasi_kolom_pendaftar():
-    insp = inspect(db.engine)
-    if not insp.has_table("pendaftar_pengurus"):
-        return
-    kolom_ada = {k["name"] for k in insp.get_columns("pendaftar_pengurus")}
-    if "link_grub" not in kolom_ada:
-        db.session.execute(text(
-            "ALTER TABLE pendaftar_pengurus ADD COLUMN link_grub VARCHAR(255)"))
-    if "sinkron_gsheet" not in kolom_ada:
-        db.session.execute(text(
-            "ALTER TABLE pendaftar_pengurus ADD COLUMN sinkron_gsheet "
-            "BOOLEAN DEFAULT FALSE"))
-    db.session.commit()
-
 
 def migrasi_kolom_buku():
     insp = inspect(db.engine)
@@ -1473,39 +1457,6 @@ def kategori():
 def alumni():
     daftar_alumni = Alumni.query.order_by(Alumni.periode.desc(), Alumni.nama.asc()).all()
     return render_template("alumni.html", daftar_alumni=daftar_alumni)
-
-# ============================================================================
-# 15. PENDAFTARAN PENGURUS
-# ============================================================================
-@app.route("/pendaftaran", methods=["GET", "POST"])
-def pendaftaran():
-    if request.method == "POST":
-        nama = (request.form.get("nama_lengkap") or "").strip()
-        wa = (request.form.get("nomor_wa") or "").strip()
-        dusun = (request.form.get("dusun") or "").strip()
-        umur_raw = (request.form.get("umur") or "").strip()
-
-        try:
-            umur = int(umur_raw)
-        except (TypeError, ValueError):
-            umur = 0
-
-        if not nama or not wa or not dusun or umur <= 0:
-            flash("Lengkapi nama, WhatsApp, dusun, dan umur dengan benar.", "galat")
-            return render_template("form_pendaftaran.html", data=request.form), 400
-
-        db.session.add(PendaftarPengurus(
-            nama_lengkap=nama,
-            nomor_wa=wa,
-            dusun=dusun,
-            umur=umur,
-        ))
-        db.session.commit()
-        flash("Pendaftaran berhasil dikirim. Pengurus akan menghubungi Anda via WhatsApp.", "sukses")
-        return redirect(url_for("pendaftaran"))
-
-    return render_template("form_pendaftaran.html", data={})
-
 
 @app.route("/unduh/dokumen/<int:id>")
 def unduh_dokumen(id):
@@ -2383,14 +2334,6 @@ def buat_staf(username, dev):
             password_hash=hash_password(sandi), peran=peran))
         click.echo(f"Akun {peran.upper()} '{username}' dibuat.")
     db.session.commit()
-
-
-@app.cli.command("daftar-pendaftar")
-def daftar_pendaftar():
-    for d in PendaftarPengurus.query.order_by(PendaftarPengurus.dibuat.desc()):
-        click.echo(f"{d.id:>3}  {d.dibuat:%d-%m-%Y %H:%M}  "
-                   f"{d.nama_lengkap:<25}  WA {d.nomor_wa:<15}  "
-                   f"{d.dusun:<20}  {d.umur} th")
 
 @app.cli.command("init-db")
 def init_db():
